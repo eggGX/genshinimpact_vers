@@ -210,8 +210,7 @@ export function advancedAnemoAmuletsTurnEnd(state: GameState, ownerId: string, d
     if (remembered) result = allHit(result, ownerId, 1, remembered, deaths)
     result = edit(result, ownerId, p => ({
       ...p, amulets: (p.amulets ?? []).map(a => a.instanceId === id
-        ? { ...a, recordedElement: remembered, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
+        ? { ...a, recordedElement: remembered } : a),
     }))
   }
   return result
