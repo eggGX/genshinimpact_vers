@@ -399,9 +399,9 @@ export function resolveHydroPermanentsTurnEnd(
   const index = state.players.findIndex(p => p.id === ownerId)
   if (index < 0) return state
   let result = state
-  const crestIds = (result.players[index].crests ?? [])
-    .map((c, i) => ({ index: i, crest: c })).filter(x => x.crest.id === 'C034' && x.crest.turnsRemaining > 0)
-  for (const { index: crestIndex } of crestIds) {
+  const crestCount = (result.players[index].crests ?? [])
+    .filter(c => c.id === 'C034' && c.turnsRemaining > 0).length
+  for (let n = 0; n < crestCount; n++) {
     if (result.winnerId !== null) break
     result = updatePlayer(result, ownerId, p => ({
       ...p,
