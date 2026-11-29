@@ -19,7 +19,7 @@ import { advancedElectroSpell, advancedElectroPlay, advancedElectroSkill, advanc
 import { cryoPlay, cryoSpell, cryoSkill, cryoBurst, cryoTurnEnd, cryoCrestsEnd, cryoDestroy, cryoAttack, resolveKresnikFurnacePlay, resolveKresnikFurnaceTurnEnd } from './cryoAdvancedRules'
 
 import { dendroSpell, dendroDestroy, dendroAmuletPlay, dendroAmuletsTurnEnd, dendroSilverSpell, dendroTokenTurnEnd, dendroColleiAmberTurnEnd, dendroPlay, dendroAttack, dendroGoldPlay, dendroGoldSkill, dendroGoldTurnEnd, dendroLegendarySkill, dendroLegendaryBurst, dendroLegendaryAttack, dendroLumidouceTurnEnd } from './dendroRules'
-import { resolveHydroAdvancedPlay, resolveHydroAdvancedSkill, resolveHydroAdvancedBurst, resolveHydroAdvancedTurnEnd, resolveHydroPermanentsTurnEnd, resolveHydroAdvancedDestroy, resolveHydroAdvancedAttack, resolveCardinalPlay, resolveCardinalTurnEnd, resolveNilouPlay, resolveNilouSkill, resolveNilouBurst, resolveNilouEngage, resolveBountifulCoreDestroy } from './hydroAdvancedRules'
+import { resolveHydroAdvancedPlay, resolveHydroAdvancedSkill, resolveHydroAdvancedBurst, resolveHydroAdvancedTurnEnd, resolveHydroPermanentsTurnEnd, resolveHydroAdvancedDestroy, resolveHydroAdvancedAttack, resolveCardinalPlay, resolveCardinalTurnStart, resolveNilouPlay, resolveNilouSkill, resolveNilouBurst, resolveNilouEngage, resolveBountifulCoreDestroy } from './hydroAdvancedRules'
 import { resolveDilucSkill, resolveDilucBurst, transformLyney, resolveLegendaryAttack, effectiveAttack, resolveLegendaryTurnStart } from './pyroLegendaryRules'
 import { resolvePyroDestroy, resolvePyroSpell, resolvePyroAmuletPlay, resolvePyroTurnEnd, resolvePyroAttackAfter, resolvePyroGoldPlay, resolvePyroGoldSkill, resolvePyroGoldTurnEnd } from './pyroRules'
 import { applyNeutralAttackBuff, isGuarded, resolveNeutralDestroy, resolveNeutralPlay, resolveNeutralTurnEnd, resolveGrantedRevival } from './neutralRules'
@@ -1007,7 +1007,6 @@ export function endTurn(state: GameState): GameState {
   if (result.winnerId !== null) return result
 
   result = resolveHydroPermanentsTurnEnd(result, currentId, resolveDeaths)
-  result = resolveCardinalTurnEnd(result, currentId, resolveDeaths)
   result = captureFrame(result, '水元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
 
@@ -1192,6 +1191,25 @@ export function endTurn(state: GameState): GameState {
   if (result.winnerId !== null) {
     return result
   }
+
+  // Only the owner-turn start advances countdowns. Permanent crests (-1)
+  // are preserved. Cardinal handles its on-expiry Last Word separately.
+  result = resolveCardinalTurnStart(result, nextId, resolveDeaths)
+  if (result.winnerId !== null) return result
+  const countdownPlayers = [...result.players] as [Player, Player]
+  countdownPlayers[nextIndex] = {
+    ...countdownPlayers[nextIndex],
+    crests: (countdownPlayers[nextIndex].crests ?? [])
+      .map(crest => crest.turnsRemaining > 0
+        ? { ...crest, turnsRemaining: crest.turnsRemaining - 1 } : crest)
+      .filter(crest => crest.turnsRemaining !== 0),
+    amulets: (countdownPlayers[nextIndex].amulets ?? [])
+      .filter(amulet => amulet.cardId !== 'C118')
+      .map(amulet => ({ ...amulet, turnsRemaining: amulet.turnsRemaining - 1 }))
+      .filter(amulet => amulet.turnsRemaining > 0),
+  }
+  result = captureFrame({ ...result, players: countdownPlayers }, '自分のターン開始時：カウントダウン')
+  if (result.winnerId !== null) return result
 
   // Funny Hat Cat transforms directly to Lyney, without destruction or Last Words.
   result = captureFrame(resolveLegendaryTurnStart(result, nextId), 'ターン開始時の変身')
