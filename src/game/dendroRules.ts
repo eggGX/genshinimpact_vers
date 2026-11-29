@@ -72,6 +72,8 @@ export function dendroAmuletsTurnEnd(state: GameState, ownerId: string): GameSta
   let result = state
   for (const id of ids) {
     if (result.winnerId !== null) break
+    if (!(result.players.find(p => p.id === ownerId)?.amulets ?? [])
+      .some(amulet => amulet.instanceId === id)) continue
     result = edit(result, ownerId, p => healLeader(p, 1))
     const index = result.players.findIndex(p => p.id === ownerId)
     if (result.players[index].deck.length === 0) {
