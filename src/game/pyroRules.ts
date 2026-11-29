@@ -144,17 +144,11 @@ export function resolvePyroTurnEnd(
       field: player.field.map(f => ({
         ...f, attack: f.attack + 1,
       })),
-      amulets: (player.amulets ?? []).map(a => a.instanceId === amuletId
-        ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a),
-    }))
-    result = updateOwner(result, ownerId, player => ({
-      ...player,
-      amulets: (player.amulets ?? []).filter(a => a.turnsRemaining > 0),
     }))
   }
 
   // Each C015 crest triggers independently, dealing 1 pyro to each enemy follower
-  // then 1 to the enemy leader; countdown 0 crests expire afterwards.
+  // then 1 to the enemy leader; countdown advances on owner turn start.
   const crests = result.players[ownerIndex].crests ?? []
   for (let i = 0; i < crests.length; i++) {
     if (result.winnerId !== null) break
@@ -163,16 +157,8 @@ export function resolvePyroTurnEnd(
     result = hitAllEnemyFollowers(result, ownerId, 1, resolveDeaths)
     if (result.winnerId !== null) break
     result = dealLeaderDamage(result, 1 - ownerIndex, 1, 'pyro')
-    result = updateOwner(result, ownerId, p => ({
-      ...p,
-      crests: (p.crests ?? []).map((c, index) => index === i
-        ? { ...c, turnsRemaining: c.turnsRemaining - 1 } : c),
-    }))
   }
-  return updateOwner(result, ownerId, p => ({
-    ...p,
-    crests: (p.crests ?? []).filter(c => c.turnsRemaining !== 0),
-  }))
+  return result
 }
 
 /** Removes stealth upon declaring a normal attack, then reapplies for Fatui agent. */
