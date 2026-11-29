@@ -81,9 +81,6 @@ export function dendroAmuletsTurnEnd(state: GameState, ownerId: string): GameSta
     result = edit(result, ownerId, p => ({
       ...p, deck: p.deck.slice(1),
       hand: p.hand.length < 9 ? [...p.hand, p.deck[0]] : p.hand,
-      amulets: (p.amulets ?? []).map(a =>
-        a.instanceId === id ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
     }))
   }
   return result
@@ -369,9 +366,6 @@ export function dendroLumidouceTurnEnd(state: GameState, ownerId: string,
     const enemy=result.players.find(p=>p.id!==ownerId)!
     const burning=enemy.field.some(f=>f.health>0&&f.keywords.some(k=>k.startsWith('burning:')))
     result=deaths(dendroRandomFollower(result,ownerId,burning?3:1))
-    result=edit(result,ownerId,p=>({...p,amulets:(p.amulets??[]).map(a=>
-      a.instanceId===id?{...a,turnsRemaining:a.turnsRemaining-1}:a)
-      .filter(a=>a.turnsRemaining>0)}))
   }
   return result
 }
