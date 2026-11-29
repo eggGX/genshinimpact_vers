@@ -202,9 +202,9 @@ export function resolveCardinalPlay(
   return destroyCardinalTarget(captureFrame(placed, '諭示裁定カーディナル：設置'), ownerId, resolveDeaths)
 }
 
-/** Countdown advances at the end of its owner's turn, including its play turn.
+/** Countdown advances at the start of its owner's turn.
  * On expiry the amulet leaves the board before its Last Word resolves. */
-export function resolveCardinalTurnEnd(
+export function resolveCardinalTurnStart(
   state: GameState, ownerId: string,
   resolveDeaths: (state: GameState) => GameState,
 ): GameState {
@@ -400,23 +400,17 @@ export function resolveHydroPermanentsTurnEnd(
   if (index < 0) return state
   let result = state
   const crestIds = (result.players[index].crests ?? [])
-    .map((c, i) => ({ index: i, crest: c })).filter(x => x.crest.id === 'C034')
+    .map((c, i) => ({ index: i, crest: c })).filter(x => x.crest.id === 'C034' && x.crest.turnsRemaining > 0)
   for (const { index: crestIndex } of crestIds) {
     if (result.winnerId !== null) break
     result = updatePlayer(result, ownerId, p => ({
       ...p,
       ...healLeader(p, 3),
-      crests: (p.crests ?? []).map((c, i) => i === crestIndex ? {
-        ...c, turnsRemaining: c.turnsRemaining - 1,
-      } : c),
     }))
     // Apply Hydro through the leader reaction resolver, not by replacing the aura.
     // For self-application, reactions such as Bloom belong on the affected side.
     result = resolveDeaths(resolveLeaderElementalHit(result, index, 0, 'hydro', 1 - index))
   }
-  result = updatePlayer(result, ownerId, p => ({
-    ...p, crests: (p.crests ?? []).filter(c => c.turnsRemaining !== 0),
-  }))
 
   const amuletIds = (result.players[index].amulets ?? [])
     .filter(a => a.cardId === 'token-hydro-pressure-device')
@@ -431,12 +425,6 @@ export function resolveHydroPermanentsTurnEnd(
       const victim = candidates[Math.floor(Math.random() * candidates.length)]
       result = resolveDeaths(hydroFollowerDamage(result, index, victim.instanceId, 1))
     }
-    result = updatePlayer(result, ownerId, p => ({
-      ...p,
-      amulets: (p.amulets ?? []).map(a => a.instanceId === id
-        ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
-    }))
   }
   return result
 }
