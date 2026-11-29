@@ -65,7 +65,7 @@ export function dendroAmuletPlay(state: GameState, ownerId: string, cardId: stri
   }))
 }
 
-/** End-turn Vanarana: heal, draw, then decrement. Each separate draw can lose. */
+/** End-turn Vanarana: heal and draw. Countdown ticks on owner turn start. */
 export function dendroAmuletsTurnEnd(state: GameState, ownerId: string): GameState {
   const ids = (state.players.find(p => p.id === ownerId)?.amulets ?? [])
     .filter(a => a.cardId === 'C107').map(a => a.instanceId)
@@ -169,11 +169,6 @@ export function dendroColleiAmberTurnEnd(state: GameState, ownerId: string,
     if (result.winnerId !== null) break
     if (!(result.players.find(p => p.id === ownerId)?.amulets ?? []).some(a => a.instanceId === id)) continue
     result = dendroHitAll(result, ownerId, 1, deaths)
-    result = edit(result, ownerId, p => ({
-      ...p, amulets: (p.amulets ?? []).map(a =>
-        a.instanceId === id ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
-    }))
   }
   return result
 }
