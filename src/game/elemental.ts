@@ -296,13 +296,15 @@ function resolveReactionConsequenceCore(
     const triggerIndex = sourceOwnerIndex ?? (1 - affectedOwnerIndex)
     const ownerIndex = 1 - triggerIndex
     const owner = players[ownerIndex]
-    // Nilou's crest replaces Bloom only on the crest holder's opponent's field.
+    // Nilou's permanent crest applies whenever Bloom occurs on the opposing
+    // field, regardless of whose turn it is or who triggered the reaction.
     // A full field prevents the temporary Core from entering or detonating.
-    const nilouCrest = players[triggerIndex].crests?.some(c => c.id === 'C124')
+    const nilouCrest = players[1 - affectedOwnerIndex].crests?.some(c => c.id === 'C124')
     if (nilouCrest) {
-      if (owner.field.length + (owner.amulets?.length ?? 0) < 5) {
-        players[ownerIndex] = { ...owner,
-          field: [...owner.field, createBountifulCore()] }
+      const targetOwner = players[affectedOwnerIndex]
+      if (targetOwner.field.length + (targetOwner.amulets?.length ?? 0) < 5) {
+        players[affectedOwnerIndex] = { ...targetOwner,
+          field: [...targetOwner.field, createBountifulCore()] }
       }
       return { ...state, players }
     }
