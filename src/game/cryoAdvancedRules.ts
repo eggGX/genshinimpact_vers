@@ -197,11 +197,6 @@ export function resolveKresnikFurnaceTurnEnd(state: GameState, ownerId: string):
         health: follower.health + 2,
         maxHealth: follower.maxHealth + 2,
       } : follower),
-      amulets: (player.amulets ?? []).flatMap(item => item.instanceId !== id
-        ? [item]
-        : item.turnsRemaining <= 1 ? [] : [{
-          ...item, turnsRemaining: item.turnsRemaining - 1,
-        }]),
     }))
     result = captureFrame(result, 'クルースニクの炉：ターン終了時効果')
   }
@@ -218,11 +213,6 @@ export function cryoCrestsEnd(state: GameState, ownerId: string, deaths: DeathRe
     for (let j = 0; j < 2 && result.winnerId === null; j++) {
       result = randomCryo(result, ownerId, 2, deaths)
     }
-    result = edit(result, ownerId, p => ({
-      ...p, crests: (p.crests ?? []).map(c => c === crest
-        ? { ...c, turnsRemaining: c.turnsRemaining - 1 } : c)
-        .filter(c => c.turnsRemaining !== 0),
-    }))
   }
   return result
 }
