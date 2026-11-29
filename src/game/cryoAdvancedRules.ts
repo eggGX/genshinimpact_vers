@@ -208,7 +208,7 @@ export function cryoCrestsEnd(state: GameState, ownerId: string, deaths: DeathRe
   if (!owner) return state
   let result = state
   const active = (owner.crests ?? []).filter(c => ['C045', 'C053'].includes(c.id) && c.turnsRemaining > 0)
-  for (const crest of active) {
+  for (let n = 0; n < active.length; n++) {
     if (result.winnerId !== null) break
     for (let j = 0; j < 2 && result.winnerId === null; j++) {
       result = randomCryo(result, ownerId, 2, deaths)
