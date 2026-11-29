@@ -197,6 +197,8 @@ export function electroAmuletsTurnEnd(
     .filter(a => a.cardId === 'token-sesshou-sakura').map(a => a.instanceId)
   for (const id of ids) {
     if (result.winnerId !== null) break
+    if (!(result.players.find(p => p.id === ownerId)?.amulets ?? [])
+      .some(amulet => amulet.instanceId === id)) continue
     result = randomHit(result, ownerId, 2, deaths)
   }
   return result
