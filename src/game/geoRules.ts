@@ -102,11 +102,6 @@ export function geoAmuletsTurnEnd(
       }
     }
     if (result.winnerId !== null) break
-    result = update(result, ownerId, p => ({
-      ...p, amulets: (p.amulets ?? []).map(a => a.instanceId === id
-        ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
-    }))
   }
   return result
 }
@@ -348,10 +343,7 @@ export function geoNaviaCrestsTurnEnd(state: GameState, ownerId: string,
     if (result.winnerId !== null) break
     result = gainGeoCrystallize(result, ownerId, 1)
   }
-  if (result.winnerId !== null) return result
-  return update(result, ownerId, p => ({ ...p, crests: (p.crests ?? []).map(c =>
-    c.id === 'C099' ? { ...c, turnsRemaining: c.turnsRemaining - 1 } : c
-  ).filter(c => c.turnsRemaining !== 0) }))
+  return result
 }
 
 /** Chiori: Geo 3 AoE and one random Geo 2 strike per Tamoto. */
