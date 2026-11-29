@@ -532,14 +532,25 @@ export function resolveLeaderElementalHit(
     // Same placement as follower Bloom: the triggering player's opponent.
     const ownerIndex = 1 - sourceOwnerIndex
     const owner = next.players[ownerIndex]
-    const core = owner.field.find(f => f.cardId === 'dendro-core')
     const updated = [...next.players] as [Player, Player]
-    if (core) {
-      updated[ownerIndex] = { ...owner, field: owner.field.map(f =>
-        f.instanceId === core.instanceId
-          ? { ...f, health: f.health + 1, maxHealth: f.maxHealth + 1 } : f) }
-    } else if (owner.field.length + (owner.amulets?.length ?? 0) < 5) {
-      updated[ownerIndex] = { ...owner, field: [...owner.field, createDendroCore()] }
+    // Leader Bloom must honor Nilou's permanent crest just like follower Bloom.
+    // The replacement occurs only on the opposing leader's side.
+    const nilouCrest = updated[1 - affectedIndex].crests?.some(c => c.id === 'C124')
+    if (nilouCrest) {
+      const targetOwner = updated[affectedIndex]
+      if (targetOwner.field.length + (targetOwner.amulets?.length ?? 0) < 5) {
+        updated[affectedIndex] = { ...targetOwner,
+          field: [...targetOwner.field, createBountifulCore()] }
+      }
+    } else {
+      const core = owner.field.find(f => f.cardId === 'dendro-core')
+      if (core) {
+        updated[ownerIndex] = { ...owner, field: owner.field.map(f =>
+          f.instanceId === core.instanceId
+            ? { ...f, health: f.health + 1, maxHealth: f.maxHealth + 1 } : f) }
+      } else if (owner.field.length + (owner.amulets?.length ?? 0) < 5) {
+        updated[ownerIndex] = { ...owner, field: [...owner.field, createDendroCore()] }
+      }
     }
     next = { ...next, players: updated }
   } else if (hit.reaction === 'electro_charged') {
