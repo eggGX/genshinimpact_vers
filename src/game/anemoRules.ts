@@ -45,10 +45,7 @@ export function resolveAnemoAmuletsTurnEnd(state: GameState, ownerId: string): G
       return {
         ...p,
         deck: pick ? p.deck.filter((_, i) => i !== pick.index) : p.deck,
-        hand: pick && p.hand.length < 9 ? [...p.hand, pick.cardId] : p.hand,
-        amulets: (p.amulets ?? []).map(a => a.instanceId === id
-          ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-          .filter(a => a.turnsRemaining > 0),
+        hand: pick && p.hand.length < 9 ? [...p.hand, pick.cardId] : p.hand
       }
     })
   }
