@@ -188,7 +188,7 @@ export function advancedElectroTurnEnd(
   return state
 }
 
-/** Resolve Sakura in placement order then decrement countdown, discard at zero. */
+/** Resolve Sakura in placement order; countdown advances on owner turn start. */
 export function electroAmuletsTurnEnd(
   state: GameState, ownerId: string, deaths: DeathResolver
 ): GameState {
@@ -198,11 +198,6 @@ export function electroAmuletsTurnEnd(
   for (const id of ids) {
     if (result.winnerId !== null) break
     result = randomHit(result, ownerId, 2, deaths)
-    result = edit(result, ownerId, p => ({
-      ...p, amulets: (p.amulets ?? []).map(a => a.instanceId === id
-        ? { ...a, turnsRemaining: a.turnsRemaining - 1 } : a)
-        .filter(a => a.turnsRemaining > 0),
-    }))
   }
   return result
 }
