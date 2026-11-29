@@ -195,8 +195,7 @@ export function resolveNeutralTurnEnd(state: GameState, ownerId: string): GameSt
     result = editPlayer(result, ownerId, player => ({
       ...player,
       crests: (player.crests ?? []).map((item, index) => index === i
-        ? { ...item, turnsRemaining: item.turnsRemaining - 1,
-          usedElements: element ? [...item.usedElements, element] : item.usedElements }
+        ? { ...item, usedElements: element ? [...item.usedElements, element] : item.usedElements }
         : item),
     }))
     if (element) {
@@ -204,11 +203,8 @@ export function resolveNeutralTurnEnd(state: GameState, ownerId: string): GameSt
       result = resolveLeaderElementalHit(result, enemyIndex, 1, element, 1 - enemyIndex)
     }
   }
-  // カウントダウン0でクレストは消滅する。
-  return editPlayer(result, ownerId, player => ({
-    ...player,
-    crests: (player.crests ?? []).filter(crest => crest.turnsRemaining !== 0),
-  }))
+  // カウントダウンとクレスト消滅は持ち主のターン開始時に一括処理する。
+  return result
 }
 
 export function applyNeutralAttackBuff(
