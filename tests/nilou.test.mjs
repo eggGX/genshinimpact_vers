@@ -187,3 +187,23 @@ test('Bountiful Core Last Word deals three Dendro damage to an eligible own foll
     assert.ok(s.players[1].graveyard.includes('token-bountiful-core'))
   } finally {Math.random=oldRandom}
 })
+
+test('Nilou replaces opposing leader Bloom on the next owner turn', () => {
+  let state = playNilou()
+  state = engine.endTurn(state)
+  assert.equal(state.currentPlayerId, 'player2')
+  state = engine.endTurn(state)
+  assert.equal(state.currentPlayerId, 'player1')
+  assert.equal(state.players[0].crests.find(crest => crest.id === 'C124')?.turnsRemaining, -1)
+
+  state.players[1].leaderAura = [{ element: 'dendro' }]
+  const attacker = state.players[0].field[0]
+  attacker.keywords.push('normal_attack_hydro')
+  const health = state.players[1].leaderHealth
+
+  state = engine.attackLeader(state, attacker.instanceId)
+  const enemy = state.players[1]
+  assert.equal(enemy.leaderHealth, health - attacker.attack - 2)
+  assert.ok(enemy.graveyard.includes('token-bountiful-core'))
+  assert.ok(!enemy.field.some(card => ['dendro-core', 'token-bountiful-core'].includes(card.cardId)))
+})
