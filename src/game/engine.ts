@@ -1175,21 +1175,12 @@ export function endTurn(state: GameState): GameState {
     keywords: f.keywords.filter(keyword => keyword !== 'rush_only'),
   }))
 
-  const draw = drawCard(next)
-  players[nextIndex] = draw.player
-
   result = {
     ...result,
     players,
     turn: result.turn + 1,
     currentPlayerId: nextId,
     phase: 'main',
-    winnerId: draw.deckOut ? currentId : null,
-  }
-
-  result = captureFrame(result, '次のプレイヤーがカードをドロー')
-  if (result.winnerId !== null) {
-    return result
   }
 
   // Only the owner-turn start advances countdowns. Permanent crests (-1)
@@ -1215,10 +1206,16 @@ export function endTurn(state: GameState): GameState {
   result = captureFrame(resolveLegendaryTurnStart(result, nextId), 'ターン開始時の変身')
   if (result.winnerId !== null) return result
 
-  // 3. ターン開始時効果
-  return resolveTurnEffects(
-    result,
-    nextId,
-    'turn_start'
-  )
+  // Resolve start-of-turn abilities before the rule-based draw.
+  result = resolveTurnEffects(result, nextId, 'turn_start')
+  if (result.winnerId !== null) return result
+
+  const draw = drawCard(result.players[nextIndex])
+  const drawnPlayers = [...result.players] as [Player, Player]
+  drawnPlayers[nextIndex] = draw.player
+  return captureFrame({
+    ...result,
+    players: drawnPlayers,
+    winnerId: draw.deckOut ? currentId : null,
+  }, '次のプレイヤーがカードをドロー')
 }
