@@ -41,6 +41,27 @@ function life(player: Player): string {
   return `${player.name} HP${player.leaderHealth}`
 }
 
+/** Distinguish actual follower deaths from a return to hand or a transformation. */
+export function destroyedFollowerIds(before: Player, after: Player): Set<string> {
+  const graveyardChanges = new Map<string, number>()
+  for (const cardId of before.graveyard) {
+    graveyardChanges.set(cardId, (graveyardChanges.get(cardId) ?? 0) - 1)
+  }
+  for (const cardId of after.graveyard) {
+    graveyardChanges.set(cardId, (graveyardChanges.get(cardId) ?? 0) + 1)
+  }
+
+  const remaining = new Set(after.field.map(follower => follower.instanceId))
+  const destroyed = new Set<string>()
+  for (const { instanceId, cardId } of before.field) {
+    const added = graveyardChanges.get(cardId) ?? 0
+    if (remaining.has(instanceId) || added <= 0) continue
+    destroyed.add(instanceId)
+    graveyardChanges.set(cardId, added - 1)
+  }
+  return destroyed
+}
+
 /** UI text is derived from the actual successive engine states; no guessed random targets. */
 export function describePresentationChange(
   previous: Omit<GameState, 'presentationFrames'>,
@@ -52,10 +73,11 @@ export function describePresentationChange(
     const after = next.players[i]
     const beforeFollowers = new Map(before.field.map(f => [f.instanceId, f]))
     const afterFollowers = new Map(after.field.map(f => [f.instanceId, f]))
+    const destroyed = destroyedFollowerIds(before, after)
     for (const [id, follower] of beforeFollowers) {
       const now = afterFollowers.get(id)
       if (!now) {
-        changes.push(`${label(follower.cardId)} が破壊された`)
+        changes.push(`${label(follower.cardId)} が${destroyed.has(id) ? '破壊された' : '場を離れた'}`)
       } else if (follower.health !== now.health) {
         const delta = now.health - follower.health
         changes.push(`${label(follower.cardId)} ${delta < 0 ? 'ダメージ' : '回復'} ${Math.abs(delta)}（HP ${follower.health}→${now.health}）`)
