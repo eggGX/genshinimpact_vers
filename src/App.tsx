@@ -18,7 +18,7 @@ import {
   playCard,
 } from './game/engine'
 import type { ElementType, Follower, GameState, Player } from './game/types'
-import { beginPresentation, captureFrame, compactPresentationFrames, withoutPresentation, type PresentationFrame } from './game/presentation'
+import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFollowerIds, withoutPresentation, type PresentationFrame } from './game/presentation'
 import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
@@ -63,9 +63,14 @@ function historyDestroyedCards(event: BattleHistoryEvent): HistoryCardEntry[] {
     for (const player of before.players) {
       const next = after.players.find(p=>p.id===player.id)
       if (!next) continue
-      const alive = new Set([...next.field.map(f=>f.instanceId),...(next.amulets??[]).map(a=>a.instanceId)])
-      for (const piece of [...player.field, ...(player.amulets??[])]) {
-        if (alive.has(piece.instanceId) || seen.has(piece.instanceId)) continue
+      const destroyed = destroyedFollowerIds(player, next)
+      const remainingAmulets = new Set((next.amulets ?? []).map(a => a.instanceId))
+      const removed = [
+        ...player.field.filter(f => destroyed.has(f.instanceId)),
+        ...(player.amulets ?? []).filter(a => !remainingAmulets.has(a.instanceId)),
+      ]
+      for (const piece of removed) {
+        if (seen.has(piece.instanceId)) continue
         seen.add(piece.instanceId)
         result.push({id:event.id+'-'+piece.instanceId,cardId:piece.cardId,ownerId:player.id,turn:event.turn})
       }
