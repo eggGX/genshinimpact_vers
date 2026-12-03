@@ -882,23 +882,24 @@ test('C010 第四降臨者の力：7回の自ターン終了で7属性が重複�
   state=engine.playCard(state,'player1',0)
   const elements = new Set()
   let previousHp = state.players[1].leaderHealth
-  for(let i=0;i<13;i++) {
+  for(let i=0;i<14;i++) {
     state=engine.endTurn(state)
-    if (i % 2 !== 0) continue // 相手のターン終了では発動しない
-    const count = i / 2 + 1
     const crest = state.players[0].crests.find(c => c.id === 'C010')
-    if (count < 7) {
-      assert.ok(crest, 'カウントダウン中はクレストを保持する')
-      assert.equal(crest.turnsRemaining, 7 - count)
-      assert.equal(crest.usedElements.length, count)
-      assert.equal(new Set(crest.usedElements).size, count)
-      elements.add(crest.usedElements[count - 1])
+    if (i % 2 !== 0) {
+      assert.equal(crest?.turnsRemaining, i === 13 ? undefined : 7 - (i + 1) / 2)
+      assert.equal(state.players[1].leaderHealth, previousHp)
+      continue
     }
+    const count = i / 2 + 1
+    assert.ok(crest, 'カウントダウン中はクレストを保持する')
+    assert.equal(crest.turnsRemaining, 8 - count)
+    assert.equal(crest.usedElements.length, count)
+    assert.equal(new Set(crest.usedElements).size, count)
+    elements.add(crest.usedElements[count - 1])
     assert.ok(state.players[1].leaderHealth < previousHp, '自分のターン終了時にダメージを与える')
     previousHp = state.players[1].leaderHealth
   }
-  assert.equal(elements.size, 6)
-  // 7回目に使う元素もそれまで未使用。反応次第で実ダメージは7を超える。
+  assert.equal(elements.size, 7)
   assert.ok(state.players[1].leaderHealth <= 13)
   assert.deepEqual(state.players[0].crests,[])
 })
@@ -1069,11 +1070,14 @@ test('C015 旋火輪：自分のターン終了時に敵全体とリーダーへ
   state = engine.endTurn(state)
   assert.equal(state.players[1].leaderHealth, 19)
   assert.equal(state.players[1].field[0].health, 8)
-  assert.equal(state.players[0].crests[0].turnsRemaining, 1)
+  assert.equal(state.players[0].crests[0].turnsRemaining, 2)
   state = engine.endTurn(state)
+  assert.equal(state.players[0].crests[0].turnsRemaining, 1)
   state = engine.endTurn(state)
   assert.equal(state.players[1].leaderHealth, 18)
   assert.equal(state.players[1].field[0].health, 7)
+  assert.equal(state.players[0].crests[0].turnsRemaining, 1)
+  state = engine.endTurn(state)
   assert.deepEqual(state.players[0].crests, [])
 })
 
@@ -1089,8 +1093,11 @@ test('C015 と C010 のクレストは別処理で発動する', () => {
   // C010 uses a random element. C015's Pyro hit can react with it,
   // so the total damage can exceed the unreacted two points.
   assert.ok(next.players[1].leaderHealth <= 18 && next.players[1].leaderHealth >= 15)
-  assert.equal(next.players[0].crests.find(c => c.id === 'C010').turnsRemaining, 6)
-  assert.equal(next.players[0].crests.find(c => c.id === 'C015').turnsRemaining, 1)
+  assert.equal(next.players[0].crests.find(c => c.id === 'C010').turnsRemaining, 7)
+  assert.equal(next.players[0].crests.find(c => c.id === 'C015').turnsRemaining, 2)
+  const ownerStart = engine.endTurn(next)
+  assert.equal(ownerStart.players[0].crests.find(c => c.id === 'C010').turnsRemaining, 6)
+  assert.equal(ownerStart.players[0].crests.find(c => c.id === 'C015').turnsRemaining, 1)
 })
 
 test('C016 素晴らしい旅：アミュレットとして場を使いターン終了時にHP2回復＋攻撃1', () => {
@@ -3194,19 +3201,23 @@ test('C072 モンド城は自分のターン終了時に地域モンドのカー
   state=engine.endTurn(state)
   assert.deepEqual(state.players[0].hand,['C019'])
   assert.deepEqual(state.players[0].deck,['C001','C027','C073'])
+  assert.equal(state.players[0].amulets[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].amulets[0].turnsRemaining,2)
 })
 
-test('C072 モンド城は3回ターン終了で消滅・サーチ対象無しでも減少する',()=>{
+test('C072 モンド城は3回目の自分のターン開始で消滅・サーチ対象無しでも減少する',()=>{
   let state=startedGame()
   state.players[0].pp=2;state.players[0].hand=['C072']
   state.players[0].deck=Array(10).fill('C001')
   state=engine.playCard(state,'player1',0)
   for(let i=0;i<5;i++)state=engine.endTurn(state)
+  assert.equal(state.players[0].amulets[0].turnsRemaining,1)
+  state=engine.endTurn(state)
   assert.deepEqual(state.players[0].amulets,[])
-  // 通常ドロー2回分は手札に入る。モンド城によるサーチは0回。
-  assert.deepEqual(state.players[0].hand,['C001','C001'])
-  assert.equal(state.players[0].deck.length,8)
+  // 通常ドロー3回分は手札に入る。モンド城によるサーチは0回。
+  assert.deepEqual(state.players[0].hand,['C001','C001','C001'])
+  assert.equal(state.players[0].deck.length,7)
 })
 
 test('C072 モンド城は場が埋まっていればプレイ不可',()=>{

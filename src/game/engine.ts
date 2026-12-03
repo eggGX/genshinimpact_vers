@@ -1195,8 +1195,8 @@ export function endTurn(state: GameState): GameState {
         ? { ...crest, turnsRemaining: crest.turnsRemaining - 1 } : crest)
       .filter(crest => crest.turnsRemaining !== 0),
     amulets: (countdownPlayers[nextIndex].amulets ?? [])
-      .filter(amulet => amulet.cardId !== 'C118')
-      .map(amulet => ({ ...amulet, turnsRemaining: amulet.turnsRemaining - 1 }))
+      .map(amulet => amulet.cardId === 'C118' ? amulet
+        : { ...amulet, turnsRemaining: amulet.turnsRemaining - 1 })
       .filter(amulet => amulet.turnsRemaining > 0),
   }
   result = captureFrame({ ...result, players: countdownPlayers }, '自分のターン開始時：カウントダウン')

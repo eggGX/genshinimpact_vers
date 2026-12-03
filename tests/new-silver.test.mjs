@@ -229,23 +229,29 @@ test('C118 does not randomly destroy an enemy below maximum attack when tied', (
   }
 })
 
-test('C118 Last Word fires at countdown expiry and reevaluates highest attack', () => {
+test('C118 survives its first owner turn start, then reevaluates highest attack on expiry', () => {
   let s=startedGame()
   s.players[0].hand=['C118']
   s.players[0].pp=4
   const first=put(s,1,'C001'); first.attack=8
   const second=put(s,1,'C011'); second.attack=4
   s=engine.playCard(s,'player1',0)
-  assert.equal(s.players[1].field.length,1)
-  assert.equal(s.players[1].field[0].instanceId,second.instanceId)
+  assert.deepEqual(s.players[1].field.map(f=>f.instanceId),[second.instanceId])
+
+  s=engine.endTurn(s)
+  assert.equal(s.players[0].amulets[0].turnsRemaining,2)
+  s=engine.endTurn(s)
+  assert.equal(s.players[0].amulets[0]?.turnsRemaining,1)
+  assert.deepEqual(s.players[1].field.map(f=>f.instanceId),[second.instanceId])
+
+  const later=put(s,1,'C012'); later.attack=6; later.instanceId='cardinal-later-target'
   s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0].turnsRemaining,1)
-  assert.equal(s.players[1].field.length,1)
+  assert.equal(s.players[1].field.length,2)
   s=engine.endTurn(s)
-  s=engine.endTurn(s)
-  assert.equal((s.players[0].amulets??[]).length,0)
-  assert.equal(s.players[1].field.length,0)
-  assert.ok(s.players[1].graveyard.includes('C011'))
+  assert.equal(s.players[0].amulets.length,0)
+  assert.deepEqual(s.players[1].field.map(f=>f.instanceId),[second.instanceId])
+  assert.ok(s.players[1].graveyard.includes('C012'))
 })
 
 test('C118 is playable with an empty enemy field; its Fanfare and Last Word safely do nothing', () => {
@@ -255,9 +261,7 @@ test('C118 is playable with an empty enemy field; its Fanfare and Last Word safe
   assert.equal(engine.canPlayCard(s,0),true)
   s=engine.playCard(s,'player1',0)
   assert.equal(s.players[0].amulets.length,1)
-  s=engine.endTurn(s)
-  s=engine.endTurn(s)
-  s=engine.endTurn(s)
+  for(let i=0;i<4;i++)s=engine.endTurn(s)
   assert.equal(s.players[0].amulets.length,0)
   assert.equal(s.players[1].field.length,0)
 })
