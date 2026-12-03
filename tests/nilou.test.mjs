@@ -111,7 +111,7 @@ test('Nilou skill triggers one Bloom core, immediately resolves its Last Word, g
     assert.equal(s.players[0].energy,1)
     assert.equal(s.players[0].pp,0)
     assert.ok(s.players[0].field[0].keywords.includes('nilou_engage_hydro'))
-    assert.equal(s.players[1].leaderHealth,17)
+    assert.equal(s.players[1].leaderHealth,18)
     assert.equal(s.players[1].field.some(f=>f.cardId==='dendro-core'),false)
     assert.equal(s.players[1].field.some(f=>f.cardId==='token-bountiful-core'),false)
     assert.equal(s.players[1].graveyard.filter(id=>id==='token-bountiful-core').length,1)
@@ -154,7 +154,7 @@ test('Nilou encounter applies Hydro 0 before the exchange of normal attack damag
     s.players[0].field[0].canAttack=true
     s.players[0].field[0].hasAttacked=false
     const attacked=engine.attackFollower(s,nilou.instanceId,victim.instanceId)
-    assert.equal(attacked.players[1].leaderHealth,17)
+    assert.equal(attacked.players[1].leaderHealth,18)
     assert.equal(attacked.players[1].graveyard.includes('token-bountiful-core'),true)
   } finally {Math.random=oldRandom}
 })
@@ -168,22 +168,45 @@ test('Nilou crest survives turn ends and remains after Nilou leaves the field', 
   assert.equal(s.players[0].crests?.find(c=>c.id==='C124')?.turnsRemaining,-1)
 })
 
-test('Bountiful Core Last Word deals three Dendro damage to an eligible own follower', () => {
-  const oldRandom=Math.random
+test('Bountiful Core Last Word deals two Dendro damage to its own leader, not to followers', () => {
+  const oldRandom = Math.random
   try {
-    Math.random=()=>0.99
-    let s=playNilou()
-    s.players[0].pp=2
-    const nilou=s.players[0].field[0]
-    follower(s,1,'C001',{health:9,maxHealth:9,aura:[{element:'dendro'}]})
-    const ally=follower(s,1,'C001',{health:6,maxHealth:6})
-    // The three Hydro hits can choose between the two followers; set 0
-    // to select the first one, while choosing a follower for the core.
-    let n=0
-    Math.random=()=>{n++;return n===1?0:0.99}
-    s=engine.activateAbility(s,nilou.instanceId,'skill')
-    assert.equal(s.players[1].leaderHealth,20)
-    assert.ok(s.players[1].field.find(f=>f.instanceId===ally.instanceId)?.health <= 6)
-    assert.ok(s.players[1].graveyard.includes('token-bountiful-core'))
-  } finally {Math.random=oldRandom}
+    let s = playNilou()
+    s.players[0].pp = 2
+    const nilou = s.players[0].field[0]
+    const victim = follower(s, 1, 'C001', { health: 9, maxHealth: 9, aura: [{ element: 'dendro' }] })
+    const ally = follower(s, 1, 'C001', { health: 6, maxHealth: 6 })
+    // Bloom on the first target; the other follower takes only the other two Hydro hits.
+    let hit = 0
+    Math.random = () => hit++ === 0 ? 0 : 0.99
+    s = engine.activateAbility(s, nilou.instanceId, 'skill')
+    assert.equal(s.players[0].leaderHealth, 20)
+    assert.equal(s.players[1].leaderHealth, 18)
+    assert.deepEqual(s.players[1].leaderAura, [{ element: 'dendro' }])
+    assert.equal(s.players[1].field.find(f => f.instanceId === victim.instanceId)?.health, 8)
+    assert.equal(s.players[1].field.find(f => f.instanceId === ally.instanceId)?.health, 4)
+    assert.equal(s.players[1].graveyard.filter(id => id === 'token-bountiful-core').length, 1)
+  } finally {
+    Math.random = oldRandom
+  }
+})
+
+test('Nilou replaces opposing leader Bloom on the next owner turn', () => {
+  let state = playNilou()
+  state = engine.endTurn(state)
+  assert.equal(state.currentPlayerId, 'player2')
+  state = engine.endTurn(state)
+  assert.equal(state.currentPlayerId, 'player1')
+  assert.equal(state.players[0].crests.find(crest => crest.id === 'C124')?.turnsRemaining, -1)
+
+  state.players[1].leaderAura = [{ element: 'dendro' }]
+  const attacker = state.players[0].field[0]
+  attacker.keywords.push('normal_attack_hydro')
+  const health = state.players[1].leaderHealth
+
+  state = engine.attackLeader(state, attacker.instanceId)
+  const enemy = state.players[1]
+  assert.equal(enemy.leaderHealth, health - attacker.attack - 2)
+  assert.ok(enemy.graveyard.includes('token-bountiful-core'))
+  assert.ok(!enemy.field.some(card => ['dendro-core', 'token-bountiful-core'].includes(card.cardId)))
 })
