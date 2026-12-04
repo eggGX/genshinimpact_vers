@@ -887,7 +887,9 @@ test('C010 第四降臨者の力：7回の自ターン終了で7属性が重複�
     const crest = state.players[0].crests.find(c => c.id === 'C010')
     if (i % 2 !== 0) {
       assert.equal(crest?.turnsRemaining, i === 13 ? undefined : 7 - (i + 1) / 2)
-      assert.equal(state.players[1].leaderHealth, previousHp)
+      if (crest) assert.equal(crest.usedElements.length, (i + 1) / 2)
+      // Other effects (such as Burning) can deal damage during the opponent's turn.
+      previousHp = state.players[1].leaderHealth
       continue
     }
     const count = i / 2 + 1

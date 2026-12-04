@@ -736,8 +736,11 @@ function App({ online }: { online?: {
       const oldPlayer = before.players[i]
       const newPlayer = after.players[i]
       const oldFollowers = new Map(oldPlayer.field.map(f => [f.instanceId, f]))
-      if (oldPlayer.field.some(f => !newPlayer.field.some(next => next.instanceId === f.instanceId))) {
-        deathPreviousFields.set(newPlayer.id, oldPlayer.field)
+      const destroyed = destroyedFollowerIds(oldPlayer, newPlayer)
+      if (destroyed.size > 0) {
+        const remaining = new Set(newPlayer.field.map(f => f.instanceId))
+        deathPreviousFields.set(newPlayer.id,
+          oldPlayer.field.filter(f => remaining.has(f.instanceId) || destroyed.has(f.instanceId)))
       }
       for (const follower of newPlayer.field) {
         const old = oldFollowers.get(follower.instanceId)

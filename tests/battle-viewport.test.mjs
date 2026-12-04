@@ -48,7 +48,8 @@ test('online battle history does not create extra height when actions accumulate
 
 test('destroyed followers linger for an impact frame and then dissolve without remaining targetable', () => {
   assert.match(app, /const deathPreviousFields = new Map<string, Follower\[\]>\(\)/)
-  assert.match(app, /deathPreviousFields\.set\(newPlayer\.id, oldPlayer\.field\)/)
+  assert.match(app, /const destroyed = destroyedFollowerIds\(oldPlayer, newPlayer\)/)
+  assert.match(app, /oldPlayer\.field\.filter\(f => remaining\.has\(f\.instanceId\) \|\| destroyed\.has\(f\.instanceId\)\)/)
   assert.match(app, /currentById\.get\(before\.instanceId\) \?\? before/)
   assert.match(app, /dying: !currentById\.has\(before\.instanceId\)/)
   assert.match(app, /if \(!dying\) return renderFollower\(follower, isOpponent\)/)
