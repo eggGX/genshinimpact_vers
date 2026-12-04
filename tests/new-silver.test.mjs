@@ -136,11 +136,15 @@ test('C117 grants a Last Word which revives a fresh same-name follower only afte
   attacker.attack=1
   attacker.health=1
   attacker.maxHealth=1
+  attacker.hasAttacked=false
+  attacker.shield={normal:0,crystallize:0}
   target.attack=2
   target.health=2
   target.maxHealth=2
   target.keywords=[]
   const enchanted=engine.playCard(s,'player1',0,attacker.instanceId)
+  assert.equal(enchanted.players[0].field[0].instanceId,attacker.instanceId)
+  assert.equal(enchanted.players[0].graveyard.includes('C011'),false)
   const result=engine.attackFollower(enchanted,attacker.instanceId,target.instanceId)
   const revived=result.players[0].field.find(f=>f.cardId==='C011')
   assert.ok(revived)
@@ -395,6 +399,7 @@ test('C121 bypasses Guard when attacking enemy followers, not combat readiness',
   guard.attack=1; guard.health=5; guard.maxHealth=5
   const enemy=put(s,1,'C011')
   enemy.attack=1; enemy.health=5; enemy.maxHealth=5
+  enemy.shield={normal:0,crystallize:0}
   const blocked=engine.attackFollower(s,ally.instanceId,enemy.instanceId)
   assert.strictEqual(blocked,s)
   s=engine.playCard(s,'player1',0,ally.instanceId)
