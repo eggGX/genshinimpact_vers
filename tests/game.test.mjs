@@ -1256,6 +1256,8 @@ test('専用トークン：ウサギ伯爵とグゥオパァーの原本ステ�
     ['月桂・投擲型', 2, 0, 3],
     ['ルミドゥースの瓶', 2, undefined, undefined],
     ['草原核', 0, 0, 1],
+    ['モラ', 0, undefined, undefined],
+    ['豊穣の核', 0, 0, 1],
   ])
   for(const card of productionTokens) {
     assert.equal(card.token, true)
@@ -3766,17 +3768,22 @@ test('C087 璃月港は自ターン終了時にデッキから璃月地域の1�
   state=engine.endTurn(state)
   assert.deepEqual(state.players[0].hand,['C089'])
   assert.deepEqual(state.players[0].deck,['C001','C019','C080'])
+  assert.equal(state.players[0].amulets[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].amulets[0].turnsRemaining,2)
 })
 
-test('C087 璃月港の探索候補無しでもカウントダウンし3回で消滅',()=>{
+test('C087 璃月港の探索候補無しでも自ターン開始時にカウントが減り3回目で場を離れる',()=>{
   let state=startedGame()
   state.players[0].hand=['C087'];state.players[0].pp=2
   state.players[0].deck=Array(10).fill('C001')
   state=engine.playCard(state,'player1',0)
   for(let i=0;i<5;i++)state=engine.endTurn(state)
+  assert.equal(state.players[0].amulets[0].turnsRemaining,1)
+  state=engine.endTurn(state)
   assert.deepEqual(state.players[0].amulets,[])
-  assert.equal(state.players[0].deck.length,8)
+  assert.deepEqual(state.players[0].hand,['C001','C001','C001'])
+  assert.equal(state.players[0].deck.length,7)
 })
 
 test('C087 璃月港は場の5枠が埋まっていると使用できない',()=>{

@@ -7,7 +7,9 @@ const ui = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const hydro = readFileSync(new URL('../src/game/hydroRules.ts', import.meta.url), 'utf8')
 
 test('Raincutter appears in the ally-target selection UI', () => {
-  assert.match(ui, /\['C021', 'C044', 'C066', 'C081', 'C030'\]\.includes\(friendlyPlayId/)
+  const friendlyTargetCards = ui.match(/\[([^\[\]\n]*)\]\.includes\(friendlyPlayId/)?.[1]
+  assert.ok(friendlyTargetCards, 'the friendly target list is present')
+  assert.match(friendlyTargetCards, /(?:^|,\s*)'C030'(?=\s*(?:,|$))/)
   assert.match(ui, /古華剣・裁雨留虹：効果を付与する味方フォロワーを選択してください/)
 })
 test('Raincutter cannot be cast without a living ally or with the self-fanfare target', () => {
