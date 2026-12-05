@@ -49,3 +49,8 @@ test('every elemental reaction distinguishes follower and leader behavior', () =
   assert.match(read('src/game/leaderShield.ts'), /const bonus = amount > 0 && \(reaction === 'vaporize'/)
   assert.match(read('src/game/leaderShield.ts'), /leaderAura: nextAuras/)
 })
+
+test('countdown help distinguishes owner-turn start from turn-end abilities', () => {
+  assert.match(help, /title:'カウントダウン'.*持ち主のターン開始時に1減り、0になると場を離れます/)
+  assert.match(help, /ターン終了時の能力は、カードに書かれたとおりターン終了時に発動します/)
+})

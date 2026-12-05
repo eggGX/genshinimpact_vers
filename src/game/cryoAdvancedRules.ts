@@ -165,8 +165,8 @@ export function cryoTurnEnd(
 
 let nextKresnikFurnaceId = 1
 
-/** C119: a two-turn countdown, ticking on each of its owner's turn ends.
- * Buffs both current and maximum health; it still activates on its last tick. */
+/** C119 ticks at the owner's turn start. While on the board, it buffs
+ * current and maximum health at the owner's turn end, including the turn played. */
 export function resolveKresnikFurnacePlay(state: GameState, ownerId: string): GameState {
   if (state.winnerId !== null) return state
   return edit(state, ownerId, player => ({

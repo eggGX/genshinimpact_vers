@@ -293,10 +293,13 @@ test('C119 buffs existing followers and their max HP on the turn it is played', 
   assert.equal(s.players[0].amulets[0].turnsRemaining,2)
   s=engine.endTurn(s)
   assert.deepEqual(s.players[0].field.map(f=>[f.attack,f.health,f.maxHealth]),[[2,4,6],[5,5,8]])
+  assert.equal(s.players[0].amulets[0].turnsRemaining,2)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0].turnsRemaining,1)
+  assert.deepEqual(s.players[0].field.map(f=>[f.attack,f.health,f.maxHealth]),[[2,4,6],[5,5,8]])
 })
 
-test('C119 triggers again on the second owner turn end, then disappears', () => {
+test('C119 triggers again on the second owner turn end and expires at the next owner turn start', () => {
   let s=startedGame()
   s.players[0].hand=['C119']
   s.players[0].pp=3
@@ -309,7 +312,10 @@ test('C119 triggers again on the second owner turn end, then disappears', () => 
   assert.equal(s.players[0].field[0].attack,2)
   assert.equal(s.players[0].field[0].health,6)
   assert.equal(s.players[0].field[0].maxHealth,6)
+  assert.equal(s.players[0].amulets[0].turnsRemaining,1)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].amulets.length,0)
+  assert.equal(s.players[0].field[0].health,6)
 })
 
 test('C119 does not buff the opposing field and is safe with an empty allied board', () => {
@@ -321,6 +327,8 @@ test('C119 does not buff the opposing field and is safe with an empty allied boa
   s=engine.playCard(s,'player1',0)
   s=engine.endTurn(s)
   assert.equal(s.players[1].field[0].health,2)
+  assert.equal(s.players[0].amulets[0].turnsRemaining,2)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0].turnsRemaining,1)
 })
 

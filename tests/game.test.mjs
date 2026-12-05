@@ -1116,15 +1116,20 @@ test('C016 素晴らしい旅：アミュレットとして場を使いターン
   state = engine.endTurn(state)
   assert.equal(state.players[0].leaderHealth, 17)
   assert.equal(state.players[0].field[0].attack, 3)
+  assert.equal(state.players[0].amulets[0].turnsRemaining, 3)
+  state = engine.endTurn(state)
   assert.equal(state.players[0].amulets[0].turnsRemaining, 2)
+  assert.equal(state.players[0].field[0].attack, 3)
 })
 
-test('C016 素晴らしい旅：カウントダウン3で消滅し墓場には送らない', () => {
+test('C016 素晴らしい旅：3回目の自分のターン開始で場を離れる', () => {
   let state = startedGame()
   state.players[0].hand = ['C016']
   state.players[0].pp = 3
   state = engine.playCard(state, 'player1', 0)
   for(let i = 0; i < 5; i++) state = engine.endTurn(state)
+  assert.equal(state.players[0].amulets[0].turnsRemaining, 1)
+  state = engine.endTurn(state)
   assert.equal(state.players[0].amulets.length, 0)
   assert.equal(state.players[0].leaderHealth, 20)
 })
