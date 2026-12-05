@@ -247,6 +247,7 @@ test('C118 survives its first owner turn start, then reevaluates highest attack 
   s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0]?.turnsRemaining,1)
   assert.deepEqual(s.players[1].field.map(f=>f.instanceId),[second.instanceId])
+  assert.equal(s.players[0].graveyard.includes('C118'),false)
 
   const later=put(s,1,'C012'); later.attack=6; later.instanceId='cardinal-later-target'
   s=engine.endTurn(s)
@@ -254,6 +255,7 @@ test('C118 survives its first owner turn start, then reevaluates highest attack 
   assert.equal(s.players[1].field.length,2)
   s=engine.endTurn(s)
   assert.equal(s.players[0].amulets.length,0)
+  assert.equal(s.players[0].graveyard.filter(id=>id==='C118').length,1)
   assert.deepEqual(s.players[1].field.map(f=>f.instanceId),[second.instanceId])
   assert.ok(s.players[1].graveyard.includes('C012'))
 })

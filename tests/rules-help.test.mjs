@@ -51,6 +51,6 @@ test('every elemental reaction distinguishes follower and leader behavior', () =
 })
 
 test('countdown help distinguishes owner-turn start from turn-end abilities', () => {
-  assert.match(help, /title:'カウントダウン'.*持ち主のターン開始時に1減り、0になると場を離れます/)
+  assert.match(help, /title:'カウントダウン'.*持ち主のターン開始時に1減り、0になるとアミュレットは破壊されて墓場に置かれます。クレストは墓場に入らず消滅します/)
   assert.match(help, /ターン終了時の能力は、カードに書かれたとおりターン終了時に発動します/)
 })

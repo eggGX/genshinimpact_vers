@@ -8,7 +8,7 @@ const vite = await createServer({
 })
 after(async () => { await vite.close() })
 const engine = await vite.ssrLoadModule('/src/game/engine.ts')
-const { beginPresentation } = await vite.ssrLoadModule('/src/game/presentation.ts')
+const { beginPresentation, describePresentationChange } = await vite.ssrLoadModule('/src/game/presentation.ts')
 
 function nextTurnSetup(deck) {
   let state = engine.createInitialGameState()
@@ -38,6 +38,12 @@ test('owner turn-start countdown and expiry Last Word precede the normal draw', 
   assert.deepEqual(preDraw.players[1].deck, ['C026'])
   assert.deepEqual(preDraw.players[1].crests.map(crest => crest.id), ['C124'])
   assert.deepEqual(preDraw.players[1].amulets, [])
+  assert.deepEqual(preDraw.players[1].graveyard, ['C118'])
+  const beforeLastWord = result.presentationFrames.find(
+    frame => frame.label === '諭示裁定カーディナル：カウントダウン終了',
+  ).state
+  assert.deepEqual(beforeLastWord.players[1].graveyard, ['C118'])
+  assert.equal(beforeLastWord.players[0].field.length, 1)
   assert.deepEqual(preDraw.players[0].field, [])
   assert.ok(preDraw.players[0].graveyard.includes('C001'))
   assert.deepEqual(result.players[1].hand, ['C026'])
@@ -50,4 +56,26 @@ test('empty deck still loses at its normal draw, after turn-start resolution', (
   assert.equal(result.winnerId, 'player1')
   assert.deepEqual(result.players[1].amulets, [])
   assert.ok(result.players[0].graveyard.includes('C001'))
+})
+
+test('expired amulets enter only their owner’s graveyard; expired crests do not', () => {
+  const state = nextTurnSetup(['C026'])
+  const [current, next] = state.players
+  current.amulets = [{ instanceId: 'opponent-furnace', cardId: 'C119', turnsRemaining: 1 }]
+  next.amulets = [
+    { instanceId: 'expired-one', cardId: 'C119', turnsRemaining: 1 },
+    { instanceId: 'survivor', cardId: 'C119', turnsRemaining: 2 },
+    { instanceId: 'expired-two', cardId: 'C119', turnsRemaining: 1 },
+  ]
+  next.graveyard = ['C116', 'C119']
+  const result = engine.endTurn(state)
+  assert.deepEqual(result.players[0].graveyard, current.graveyard)
+  assert.deepEqual(result.players[0].amulets, current.amulets)
+  assert.deepEqual(result.players[1].amulets, [
+    { instanceId: 'survivor', cardId: 'C119', turnsRemaining: 1 },
+  ])
+  assert.deepEqual(result.players[1].graveyard, ['C116', 'C119', 'C119', 'C119'])
+  const changes = describePresentationChange(state, result)
+  assert.equal(changes.filter(change => change === 'クルースニクの炉 が破壊された').length, 2)
+  assert.deepEqual(result.players[1].crests.map(crest => crest.id), ['C124'])
 })

@@ -41,8 +41,7 @@ function life(player: Player): string {
   return `${player.name} HP${player.leaderHealth}`
 }
 
-/** Distinguish actual follower deaths from a return to hand or a transformation. */
-export function destroyedFollowerIds(before: Player, after: Player): Set<string> {
+function graveyardChangesBetween(before: Player, after: Player): Map<string, number> {
   const graveyardChanges = new Map<string, number>()
   for (const cardId of before.graveyard) {
     graveyardChanges.set(cardId, (graveyardChanges.get(cardId) ?? 0) - 1)
@@ -50,7 +49,12 @@ export function destroyedFollowerIds(before: Player, after: Player): Set<string>
   for (const cardId of after.graveyard) {
     graveyardChanges.set(cardId, (graveyardChanges.get(cardId) ?? 0) + 1)
   }
+  return graveyardChanges
+}
 
+/** Distinguish actual follower deaths from a return to hand or a transformation. */
+export function destroyedFollowerIds(before: Player, after: Player): Set<string> {
+  const graveyardChanges = graveyardChangesBetween(before, after)
   const remaining = new Set(after.field.map(follower => follower.instanceId))
   const destroyed = new Set<string>()
   for (const { instanceId, cardId } of before.field) {
@@ -126,8 +130,12 @@ export function describePresentationChange(
     for (const amulet of after.amulets ?? []) {
       if (!previousAmulets.has(amulet.instanceId)) changes.push(`${label(amulet.cardId)} を設置`)
     }
+    const graveyardChanges = graveyardChangesBetween(before, after)
     for (const amulet of before.amulets ?? []) {
-      if (!nextAmulets.has(amulet.instanceId)) changes.push(`${label(amulet.cardId)} が消滅`)
+      if (nextAmulets.has(amulet.instanceId)) continue
+      const added = graveyardChanges.get(amulet.cardId) ?? 0
+      changes.push(`${label(amulet.cardId)} が${added > 0 ? '破壊された' : '消滅'}`)
+      if (added > 0) graveyardChanges.set(amulet.cardId, added - 1)
     }
   }
   if (previous.currentPlayerId !== next.currentPlayerId) {

@@ -203,7 +203,7 @@ export function resolveCardinalPlay(
 }
 
 /** Countdown advances at the start of its owner's turn.
- * On expiry the amulet leaves the board before its Last Word resolves. */
+ * On expiry the amulet enters its owner’s graveyard before its Last Word resolves. */
 export function resolveCardinalTurnStart(
   state: GameState, ownerId: string,
   resolveDeaths: (state: GameState) => GameState,
@@ -223,6 +223,7 @@ export function resolveCardinalTurnStart(
       amulets: (player.amulets ?? []).flatMap(item => item.instanceId !== id
         ? [item]
         : expires ? [] : [{ ...item, turnsRemaining: item.turnsRemaining - 1 }]),
+      graveyard: expires ? [...player.graveyard, amulet.cardId] : player.graveyard,
     }))
     if (expires) {
       result = captureFrame(result, '諭示裁定カーディナル：カウントダウン終了')

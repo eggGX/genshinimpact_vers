@@ -1188,16 +1188,21 @@ export function endTurn(state: GameState): GameState {
   result = resolveCardinalTurnStart(result, nextId, resolveDeaths)
   if (result.winnerId !== null) return result
   const countdownPlayers = [...result.players] as [Player, Player]
+  const countdownOwner = countdownPlayers[nextIndex]
+  const tickedAmulets = (countdownOwner.amulets ?? [])
+    .map(amulet => amulet.cardId === 'C118' ? amulet
+      : { ...amulet, turnsRemaining: amulet.turnsRemaining - 1 })
+  const expiredAmulets = tickedAmulets.filter(amulet => amulet.turnsRemaining <= 0)
   countdownPlayers[nextIndex] = {
-    ...countdownPlayers[nextIndex],
-    crests: (countdownPlayers[nextIndex].crests ?? [])
+    ...countdownOwner,
+    crests: (countdownOwner.crests ?? [])
       .map(crest => crest.turnsRemaining > 0
         ? { ...crest, turnsRemaining: crest.turnsRemaining - 1 } : crest)
       .filter(crest => crest.turnsRemaining !== 0),
-    amulets: (countdownPlayers[nextIndex].amulets ?? [])
-      .map(amulet => amulet.cardId === 'C118' ? amulet
-        : { ...amulet, turnsRemaining: amulet.turnsRemaining - 1 })
-      .filter(amulet => amulet.turnsRemaining > 0),
+    amulets: tickedAmulets.filter(amulet => amulet.turnsRemaining > 0),
+    graveyard: expiredAmulets.length
+      ? [...countdownOwner.graveyard, ...expiredAmulets.map(amulet => amulet.cardId)]
+      : countdownOwner.graveyard,
   }
   result = captureFrame({ ...result, players: countdownPlayers }, '自分のターン開始時：カウントダウン')
   if (result.winnerId !== null) return result
