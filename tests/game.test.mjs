@@ -1975,10 +1975,12 @@ test('C034 歌声の環：スキルPP2・EN+1、クレスト3ターンで自リ�
   state=engine.endTurn(state)
   assert.equal(state.players[0].leaderHealth,11)
   assert.deepEqual(state.players[0].leaderAura,[{element:'hydro'}])
+  assert.equal(state.players[0].crests[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].crests[0].turnsRemaining,2)
-  state=engine.endTurn(state);state=engine.endTurn(state)
-  state=engine.endTurn(state);state=engine.endTurn(state)
+  for(let i=0;i<4;i++)state=engine.endTurn(state)
   assert.equal(state.players[0].leaderHealth,17)
+  assert.deepEqual(state.players[0].graveyard,[])
   assert.deepEqual(state.players[0].crests,[])
 })
 
@@ -2064,16 +2066,19 @@ test('C037 アイノ：スキルPP1で水2ダメージと全水圧装置カウ�
   assert.equal(state.players[0].energy,1)
 })
 
-test('水圧装置：ターン終了で敵一体に水1・カウント減少、0で消滅',()=>{
+test('水圧装置：自ターン終了で敵一体に水1、次の自ターン開始でカウント減少',()=>{
   let state=startedGame()
   state.players[0].amulets=[{instanceId:'d1',cardId:'token-hydro-pressure-device',turnsRemaining:2}]
   place(state,1,'C001',0,7)
   state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,6)
+  assert.equal(state.players[0].amulets[0].turnsRemaining,2)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].amulets[0].turnsRemaining,1)
   state=engine.endTurn(state);state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,5)
   assert.deepEqual(state.players[0].amulets,[])
+  assert.deepEqual(state.players[0].graveyard,['token-hydro-pressure-device'])
 })
 
 test('C038 モナ：スキルPP1で守護0/2の虚影を召喚',()=>{
@@ -2415,12 +2420,17 @@ test('C045 凛冽なる輪舞：カウント3、毎自ターン終了で氷2を2
   assert.equal(state.players[0].crests[0].turnsRemaining,3)
   state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,14)
+  assert.equal(state.players[0].crests[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].crests[0].turnsRemaining,2)
-  state=engine.endTurn(state);state=engine.endTurn(state)
+  state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,10)
   state=engine.endTurn(state);state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,6)
+  assert.equal(state.players[0].crests[0].turnsRemaining,1)
+  state=engine.endTurn(state)
   assert.deepEqual(state.players[0].crests,[])
+  assert.deepEqual(state.players[0].graveyard,['C045'])
 })
 
 test('C045 クレストは対象が無い時もカウントダウンし消滅',()=>{
@@ -2428,7 +2438,10 @@ test('C045 クレストは対象が無い時もカウントダウンし消滅',(
   state.players[0].hand=['C045'];state.players[0].pp=3
   state=engine.playCard(state,'player1',0)
   for(let i=0;i<5;i++)state=engine.endTurn(state)
+  assert.equal(state.players[0].crests[0].turnsRemaining,1)
+  state=engine.endTurn(state)
   assert.deepEqual(state.players[0].crests,[])
+  assert.deepEqual(state.players[0].graveyard,['C045'])
   assert.equal(state.players[1].leaderHealth,20)
 })
 
@@ -2557,6 +2570,8 @@ test('C053 甘雨：爆発は敵全体に氷2＋3ターン×2回クレスト',()
   assert.equal(state.players[0].crests[0].id,'C053')
   state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,12)
+  assert.equal(state.players[0].crests[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].crests[0].turnsRemaining,2)
 })
 
@@ -3021,16 +3036,21 @@ test('C069 八重神子：PP1スキルを1ターン3回、殺生櫻を3個設置
   assert.equal(engine.canUseAbility(state,yae.instanceId,'skill'),false)
 })
 
-test('殺生櫻：ターン終了でランダム雷2、カウント3から0で消滅',()=>{
+test('殺生櫻：ターン終了でランダム雷2、カウント0で墓場に置かれる',()=>{
   let state=startedGame()
   state.players[0].amulets=[{instanceId:'sakura-1',cardId:'token-sesshou-sakura',turnsRemaining:3}]
   place(state,1,'C001',0,12)
   state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,10)
+  assert.equal(state.players[0].amulets[0].turnsRemaining,3)
+  state=engine.endTurn(state)
   assert.equal(state.players[0].amulets[0].turnsRemaining,2)
-  for(let i=0;i<4;i++)state=engine.endTurn(state)
+  for(let i=0;i<3;i++)state=engine.endTurn(state)
   assert.equal(state.players[1].field[0].health,6)
+  assert.equal(state.players[0].amulets[0].turnsRemaining,1)
+  state=engine.endTurn(state)
   assert.deepEqual(state.players[0].amulets,[])
+  assert.deepEqual(state.players[0].graveyard,['token-sesshou-sakura'])
 })
 
 test('C069 八重神子：爆発で敵全体雷3後、殺生櫻を破壊して雷2を個数分',()=>{
@@ -4070,6 +4090,8 @@ test('C099 ナヴィア爆発は岩1全体・結晶1・2回クレスト',()=>{
   assert.equal(s.players[0].crests[0].turnsRemaining,2)
   s=engine.endTurn(s)
   assert.equal(s.players[1].field.find(f=>f.instanceId===e.instanceId).health,8)
+  assert.equal(s.players[0].crests[0].turnsRemaining,2)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].crests[0].turnsRemaining,1)
 })
 
@@ -4170,19 +4192,23 @@ test('C104 草フライムのラストワードは相手リーダーへ草2',()=
   assert.equal(s.players[1].leaderHealth,18)
   assert.equal(s.players[0].graveyard.includes('C104'),true)
 })
-test('C107 ヴァナラーナは3ターン終了時回復とドローして消滅',()=>{
+test('C107 ヴァナラーナは3回の自ターン終了時に回復・ドローし、次の自ターン開始で墓場へ',()=>{
   let s=startedGame();s.players[0].hand=['C107'];s.players[0].pp=2
   s.players[0].leaderHealth=15
   s=engine.playCard(s,'player1',0)
   assert.equal(s.players[0].amulets[0].turnsRemaining,3)
   s=engine.endTurn(s)
   assert.equal(s.players[0].leaderHealth,16)
+  assert.equal(s.players[0].amulets[0].turnsRemaining,3)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0].turnsRemaining,2)
   s=engine.endTurn(s)
   s=engine.endTurn(s)
   s=engine.endTurn(s)
   s=engine.endTurn(s)
   assert.equal(s.players[0].amulets?.length??0,0)
+  assert.equal(s.players[0].hand.length,6)
+  assert.deepEqual(s.players[0].graveyard,['C107'])
   assert.equal(s.players[0].leaderHealth,18)
 })
 test('C107 ヴァナラーナのドローはデッキ切れ即敗北',()=>{
@@ -4219,11 +4245,14 @@ test('C106 ニャンコトレジャーは敵全体草1と2ターンのコレア�
   assert.equal(s.players[0].amulets[0].turnsRemaining,2)
   s=engine.endTurn(s)
   assert.equal(s.players[1].field.find(x=>x.instanceId===e.instanceId).health,6)
+  assert.equal(s.players[0].amulets[0].turnsRemaining,2)
+  s=engine.endTurn(s)
   assert.equal(s.players[0].amulets[0].turnsRemaining,1)
   s=engine.endTurn(s)
   s=engine.endTurn(s)
   assert.equal(s.players[1].field.find(x=>x.instanceId===e.instanceId).health,5)
   assert.equal(s.players[0].amulets.length,0)
+  assert.deepEqual(s.players[0].graveyard,['C106','token-collei-amber'])
 })
 
 test('C108 フローラルリングダンサーは登場時草霊を1体召喚',()=>{
@@ -4398,9 +4427,13 @@ test('岩創造物3種は3ターン継続、各ターン固有の効果が発動
  s=engine.endTurn(s)
  assert.equal(s.players[0].leaderShield.crystallize,3)
  assert.equal(s.players[1].field.find(f=>f.instanceId===e.instanceId).health,7)
+ assert.deepEqual(s.players[0].amulets.map(a=>a.turnsRemaining),[3,3,3])
+ s=engine.endTurn(s)
  assert.deepEqual(s.players[0].amulets.map(a=>a.turnsRemaining),[2,2,2])
  for(let i=0;i<4;i++)s=engine.endTurn(s)
  assert.equal(s.players[0].amulets.length,0)
+ assert.equal(s.players[1].field.find(f=>f.instanceId===e.instanceId).health,1)
+ assert.deepEqual(s.players[0].graveyard,['token-jade-screen','token-spinning-turbo','token-solar-isotoma'])
 })
 test('岩創造物のターン終了効果はナヴィアの結晶シールド獲得時能力と連動',()=>{
  let s=startedGame()
