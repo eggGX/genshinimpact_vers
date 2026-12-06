@@ -60,3 +60,14 @@ test('destroyed followers linger for an impact frame and then dissolve without r
   assert.match(css, /@keyframes battle-destruction-exit/)
   assert.match(css, /pointer-events:none;/)
 })
+
+test('compact and full-bleed battle tracks share the wide viewport breakpoint', () => {
+  const stable = css.slice(css.indexOf('/* Stable-height desktop battle layout.'), css.indexOf('/* A follower stays'))
+  assert.equal(
+    [...stable.matchAll(/^@media \(min-width:(\d+)px\) and \(min-height:(\d+)px\)/gm)]
+      .map(match => [match[1],match[2]].join('x')).join(','),
+    '900x640,900x640,900x640',
+    'both local and online use normal scroll layout below the desktop size',
+  )
+  assert.match(css, /\/\* Shadowverse-inspired full-bleed duel[\s\S]*?\*\/\s*@media \(min-width:900px\) and \(min-height:640px\)/)
+})
