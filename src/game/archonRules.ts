@@ -2,6 +2,8 @@ import type { ElementType, GameState, Player } from './types'
 import { resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
 import { addLeaderShield } from './leaderShield'
 import { grantUniqueCrest } from './crestUtils'
+import { createSummonedFollower } from './neutralRules'
+import { getCard } from '../data/cardRegistry'
 
 type DeathResolver = (state: GameState) => GameState
 let nextArchonAmulet = 1
@@ -54,6 +56,15 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string): G
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C126') return addCrest(state, index, 'archon-zhongli', -1)
+  if (cardId === 'C130') {
+    const eligible = state.players[index].graveyard.filter(id =>
+      getCard(id)?.type === 'follower' && getCard(id)?.region?.includes('ナタ'))
+    if (!eligible.length || state.players[index].field.length + (state.players[index].amulets?.length ?? 0) >= 5) return state
+    const revivedId = eligible[Math.floor(Math.random() * eligible.length)]
+    return update(state, index, player => ({
+      ...player, field: [...player.field, createSummonedFollower(revivedId)],
+    }))
+  }
   if (cardId === 'C127') {
     return update(state, index, player => ({
       ...player, hand: player.hand.length >= 9
@@ -77,6 +88,16 @@ export function archonSkill(
     const result = update(state, index, player => ({ ...player, energy: Math.min(5, player.energy + 1) }))
     return addCrest(result, index, 'archon-raiden-eye', 2)
   }
+  if (cardId === 'C130') {
+    const buffed = update(state, index, owner => ({ ...owner,
+      field: owner.field.map(f => f.instanceId !== followerId ? f : ({
+        ...f, attack: f.attack + 2,
+        keywords: [...f.keywords, 'rush', 'rush_only', 'normal_attack_pyro', 'archon-mavuika-skill'],
+        canAttack: true,
+      })),
+    }))
+    return addCrest(buffed, index, 'archon-mavuika-crest', 2)
+  }
   return state
 }
 export function archonBurst(
@@ -91,6 +112,16 @@ export function archonBurst(
     return update(result, 1 - index, player => ({
       ...player, field: player.field.map(f => f.health > 0 && !f.keywords.includes('frozen')
         ? { ...f, keywords: [...f.keywords, 'frozen'] } : f),
+    }))
+  }
+  if (cardId === 'C130') {
+    const result = hitAll(state, index, 4, 'pyro', deaths).state
+    return update(result, index, owner => ({ ...owner,
+      field: owner.field.map(f => f.instanceId !== followerId ? f : ({
+        ...f, attack: f.attack + 3,
+        canAttack: true,
+        keywords: [...f.keywords, 'storm', 'normal_attack_pyro', 'archon-mavuika-burst'],
+      })),
     }))
   }
   if (cardId === 'C127') {
@@ -124,6 +155,24 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
           ? { ...a, recordedElement: outcome.swirl } : a),
       }))
     }
+  }
+  // Geo stele acts as a 3-turn countdown Geo construct.
+  for (const steleId of (state.players[index].amulets ?? []).filter(a =>
+    a.cardId === 'token-archon-stone-stele').map(a => a.instanceId)) {
+    if (result.winnerId !== null) break
+    if (!result.players[index].amulets?.some(a => a.instanceId === steleId)) continue
+    const candidates = result.players[1 - index].field.filter(f => f.health > 0)
+    if (!candidates.length) continue
+    const victim = candidates[Math.floor(Math.random() * candidates.length)]
+    result = hitFollower(result, 1 - index, victim.instanceId, 1, 'geo', index, deaths).state
+  }
+  for (const crest of (state.players[index].crests ?? []).filter(c => c.id === 'archon-mavuika-crest')) {
+    if (result.winnerId !== null) break
+    if (!(result.players[index].crests ?? []).some(c => c === crest || c.id === crest.id)) continue
+    const candidates = result.players[1 - index].field.filter(f => f.health > 0)
+    if (!candidates.length) continue
+    const victim = candidates[Math.floor(Math.random() * candidates.length)]
+    result = hitFollower(result, 1 - index, victim.instanceId, 3, 'pyro', index, deaths).state
   }
   if (result.winnerId !== null) return result
   if ((result.players[index].crests ?? []).some(c => c.id === 'archon-zhongli') &&
@@ -175,8 +224,18 @@ export function resetArchonTurnBuffs(state: GameState, ownerId: string): GameSta
   const index = state.players.findIndex(p => p.id === ownerId)
   if (index < 0) return state
   return update(state, index, p => ({
-    ...p, field: p.field.map(f => f.cardId === 'C127' && f.keywords.includes('archon-raiden-energy')
-      ? { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro') }
-      : f),
+    ...p, field: p.field.map(f => {
+      if (f.cardId === 'C127' && f.keywords.includes('archon-raiden-energy')) {
+        return { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro') }
+      }
+      if (f.cardId === 'C130' && f.keywords.some(k => k.startsWith('archon-mavuika-'))) {
+        const skill = f.keywords.includes('archon-mavuika-skill')
+        const burst = f.keywords.includes('archon-mavuika-burst')
+        return { ...f, attack: Math.max(0, f.attack - (skill ? 2 : 0) - (burst ? 3 : 0)),
+          keywords: f.keywords.filter(k => !k.startsWith('archon-mavuika-') &&
+            k !== 'normal_attack_pyro' && k !== 'storm' && k !== 'rush' && k !== 'rush_only') }
+      }
+      return f
+    }),
   }))
 }
