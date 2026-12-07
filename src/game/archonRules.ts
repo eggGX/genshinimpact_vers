@@ -52,10 +52,24 @@ function hitAll(state: GameState, ownerIndex: number, damage: number,
 }
 
 /** Only Archons with implemented ability handlers are activated here. */
-export function archonPlay(state: GameState, ownerId: string, cardId: string): GameState {
+export function archonPlay(state: GameState, ownerId: string, cardId: string, targetId?: string): GameState {
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C126') return addCrest(state, index, 'archon-zhongli', -1)
+  if (cardId === 'C128') {
+    const owner = state.players[index]
+    if (owner.deck.length === 0) return { ...state, winnerId: state.players[1-index].id }
+    let result = update(state, index, p => ({ ...p,
+      deck: p.deck.slice(1), hand: p.hand.length >= 9 ? p.hand : [...p.hand, p.deck[0]],
+    }))
+    if (targetId) result = update(result, 1-index, p => ({ ...p,
+      field: p.field.map(f => f.instanceId !== targetId ? f : ({ ...f,
+        keywords: [...f.keywords.filter(k => k === 'frozen' ||
+          k.startsWith('burning:') || k === 'superconduct' || k.startsWith('quicken:')), 'silenced'],
+      })),
+    }))
+    return result
+  }
   if (cardId === 'C130') {
     const eligible = state.players[index].graveyard.filter(id =>
       getCard(id)?.type === 'follower' && getCard(id)?.region?.includes('ナタ'))
@@ -80,6 +94,10 @@ export function archonSkill(
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C125') return hitAll(state, index, 1, 'anemo', deaths).state
+  if (cardId === 'C128') {
+    const result = hitAll(state, index, 1, 'dendro', deaths).state
+    return addCrest(result, index, 'archon-nahida-mark', 2)
+  }
   if (cardId === 'C126') {
     const shielded = update(state, index, player => addLeaderShield(player, 2))
     return addAmulet(shielded, index, 'token-archon-stone-stele', 3)
@@ -107,6 +125,20 @@ export function archonBurst(
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C125') return addAmulet(state, index, 'token-archon-stormeye', 2)
+  if (cardId === 'C128') {
+    const elements = state.players[index].deck.map(id => getCard(id)?.element)
+    const boons: ElementType[] = (['pyro','hydro','electro'] as ElementType[])
+      .filter(element => elements.includes(element))
+    let result = update(state, index, p => ({ ...p, crests: grantUniqueCrest(p, {
+      id: 'archon-nahida-domain', turnsRemaining: boons.includes('hydro') ? 3 : 2,
+      usedElements: boons,
+    }) }))
+    if (boons.includes('hydro')) result = update(result, index, p => ({ ...p,
+      crests: (p.crests ?? []).map(c => c.id === 'archon-nahida-mark'
+        ? { ...c, turnsRemaining: c.turnsRemaining + 1 } : c),
+    }))
+    return result
+  }
   if (cardId === 'C126') {
     const result = hitAll(state, index, 3, 'geo', deaths).state
     return update(result, 1 - index, player => ({
@@ -238,4 +270,25 @@ export function resetArchonTurnBuffs(state: GameState, ownerId: string): GameSta
       return f
     }),
   }))
+}
+
+/** Nahida's mark reacts on the opposing side once per turn (twice with Electro domain).
+ * Mark the trigger before applying Dendro to avoid recursive reactions. */
+export function archonReaction(state: GameState, affectedOwnerIndex: number, reaction: string | null): GameState {
+  if (!reaction || state.winnerId !== null) return state
+  const index = 1 - affectedOwnerIndex
+  const player = state.players[index]
+  const mark = player.crests?.find(c => c.id === 'archon-nahida-mark')
+  if (!mark) return state
+  const domain = player.crests?.find(c => c.id === 'archon-nahida-domain')
+  const limit = domain?.usedElements.includes('electro') ? 2 : 1
+  const count = mark.lastTriggeredTurn === state.turn ? (mark.triggerCountThisTurn ?? 0) : 0
+  if (count >= limit) return state
+  let result = update(state, index, owner => ({
+    ...owner, crests: (owner.crests ?? []).map(c => c.id === 'archon-nahida-mark'
+      ? { ...c, lastTriggeredTurn: state.turn, triggerCountThisTurn: count + 1 } : c),
+  }))
+  result = hitAll(result, index, domain?.usedElements.includes('pyro') ? 2 : 1,
+    'dendro', s => s).state
+  return result
 }
