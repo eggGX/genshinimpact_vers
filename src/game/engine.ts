@@ -28,6 +28,7 @@ import { archonPlay, archonSkill, archonBurst, archonTurnEnd, archonAttack, arch
 
 /** Resolve temporary elemental infusions before the card's printed normal attack element. */
 function normalAttackElement(follower: Follower) {
+  if (follower.keywords.includes('silenced')) return undefined
   const infusion = (['anemo', 'electro', 'cryo', 'hydro', 'pyro', 'geo'] as const)
     .find(element => follower.keywords.includes(`normal_attack_${element}`))
   return infusion ?? getCard(follower.cardId)?.normalAttackElement
@@ -277,6 +278,7 @@ function resolveDeaths(state: GameState): GameState {
       if (result.winnerId !== null) break
 
       const card = getCard(follower.cardId)
+      if (follower.keywords.includes('silenced')) continue
 
       result = resolveEffects(
         result,
@@ -786,7 +788,7 @@ export function attackFollower(
         : f),
     })) as [Player, Player],
   }
-  const swept = raincutterAttackFollower(
+  const swept = attacker.keywords.includes('silenced') ? declared : raincutterAttackFollower(
     dendroLegendaryAttack(geoSweepAttack(archonAttack(declared, owner.id, attackerId, targetId, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
     owner.id, attackerId, targetId, resolveDeaths)
   if (swept.winnerId !== null || !swept.players[index].field.some(f => f.instanceId === attackerId && f.health > 0)) return swept
@@ -798,7 +800,7 @@ export function attackFollower(
         attacksThisTurn: (f.attacksThisTurn ?? (f.hasAttacked ? 1 : 0)) + 1 } : f) }
     return { ...swept, players }
   }
-  let buffed = dendroAttack(geoAttack(
+  let buffed = attacker.keywords.includes('silenced') ? swept : dendroAttack(geoAttack(
     advancedAnemoAttack(
     resolveAnemoAttack(
     advancedElectroAttack(
@@ -826,7 +828,8 @@ export function attackFollower(
   const currentDefender = swept.players[enemyIndex].field.find(f => f.instanceId === targetId)!
   const counterDamage = effectiveAttack(swept, enemy.id, currentDefender)
   const attackerElement = normalAttackElement(boostedAttacker)
-  const defenderElement = getCard(defender.cardId)?.normalAttackElement
+  const defenderElement = defender.keywords.includes('silenced')
+    ? undefined : getCard(defender.cardId)?.normalAttackElement
 
   // 両フォロワーの被ダメージを先に確定し、反応の副次効果を解決する。
   const toAttacker = resolveElementalDamage(
@@ -864,6 +867,7 @@ export function attackFollower(
   )
   result = resolveDeaths(result)
   result = resolvePyroAttackAfter(result, owner.id, attackerId)
+  if (attacker.keywords.includes('silenced')) return result
   result = advancedElectroAttackAfter(result, owner.id, attackerId, resolveDeaths)
   return advancedAnemoAttackAfter(result, owner.id, attackerId)
 }
@@ -907,9 +911,9 @@ export function attackLeader(
         : f),
     })) as [Player, Player],
   }
-  const triggered = raincutterAttackLeader(dendroLegendaryAttack(archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId)
+  const triggered = attacker.keywords.includes('silenced') ? declared : raincutterAttackLeader(dendroLegendaryAttack(archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId)
   if (triggered.winnerId !== null || !triggered.players[index].field.some(f=>f.instanceId===attackerId&&f.health>0)) return triggered
-  let buffed = dendroAttack(geoAttack(
+  let buffed = attacker.keywords.includes('silenced') ? triggered : dendroAttack(geoAttack(
     advancedAnemoAttack(
     resolveAnemoAttack(
     advancedElectroAttack(
