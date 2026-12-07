@@ -278,7 +278,7 @@ export const productionTokens: Card[] = [
   {
     id: 'token-archon-stone-stele', name: '岩柱',
     type: 'amulet', rarity: 'bronze', element: 'geo', cost: 0, token: true,
-    description: '岩神・鍾離の元素スキルで生成される岩創造物。',
+    description: '【カウントダウン_2】\n自分のターン終了時、相手の場のフォロワーすべてに岩元素1ダメージ。',
   },
   {
     id: 'token-musou-no-hitotachi', name: '無想の一太刀',
