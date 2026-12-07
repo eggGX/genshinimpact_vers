@@ -1,4 +1,4 @@
-import type { ElementType, Follower, GameState, Player } from './types'
+import type { ElementType, GameState, Player } from './types'
 import { resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
 import { addLeaderShield } from './leaderShield'
 import { grantUniqueCrest } from './crestUtils'
@@ -74,7 +74,7 @@ export function archonSkill(
     return addAmulet(shielded, index, 'token-archon-stone-stele', 3)
   }
   if (cardId === 'C127') {
-    let result = update(state, index, player => ({ ...player, energy: Math.min(5, player.energy + 1) }))
+    const result = update(state, index, player => ({ ...player, energy: Math.min(5, player.energy + 1) }))
     return addCrest(result, index, 'archon-raiden-eye', 2)
   }
   return state
@@ -175,8 +175,8 @@ export function resetArchonTurnBuffs(state: GameState, ownerId: string): GameSta
   const index = state.players.findIndex(p => p.id === ownerId)
   if (index < 0) return state
   return update(state, index, p => ({
-    ...p, field: p.field.map(f => ({
-      ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro'),
-    })),
+    ...p, field: p.field.map(f => f.cardId === 'C127' && f.keywords.includes('archon-raiden-energy')
+      ? { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro') }
+      : f),
   }))
 }
