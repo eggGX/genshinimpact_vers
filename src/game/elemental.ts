@@ -2,6 +2,7 @@ import type { ElementType, Follower, GameState, Player } from './types'
 import { getCard } from '../data/cardRegistry'
 import { captureFrame } from './presentation'
 import { addLeaderShield, damageLeaderWithReaction } from './leaderShield'
+import { archonReaction } from './archonRules'
 
 /** 元素生物の固有付着。風・岩も常時保持する。 */
 function inherentElement(follower: Follower): ElementType | undefined {
@@ -506,7 +507,8 @@ export function resolveReactionConsequence(
 ): GameState {
   const resolved = resolveReactionConsequenceCore(state, affectedOwnerIndex,
     affectedInstanceId, reaction, reactedElement, sourceOwnerIndex, allowOroronTrigger)
-  return reaction ? captureFrame(resolved, `元素反応：${reactionLabels[reaction]}`, affectedInstanceId) : resolved
+  const triggered = reaction ? archonReaction(resolved, affectedOwnerIndex, reaction) : resolved
+  return reaction ? captureFrame(triggered, `元素反応：${reactionLabels[reaction]}`, affectedInstanceId) : triggered
 }
 
 /** Shared leader elemental hit path for attacks and card effects.
@@ -596,5 +598,5 @@ export function resolveLeaderElementalHit(
     next = { ...next, players: updated }
   }
 
-  return captureFrame(next, `リーダーの元素反応：${reactionLabels[hit.reaction]}`, target.id)
+  return captureFrame(archonReaction(next, affectedIndex, hit.reaction), `リーダーの元素反応：${reactionLabels[hit.reaction]}`, target.id)
 }
