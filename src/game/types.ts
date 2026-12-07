@@ -139,6 +139,8 @@ export interface CrestState {
   id: string
   turnsRemaining: number
   usedElements: ElementType[]
+  lastTriggeredTurn?: number
+  triggerCountThisTurn?: number
 }
 
 export interface AmuletState {
