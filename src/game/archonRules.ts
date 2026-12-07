@@ -153,8 +153,8 @@ export function archonBurst(
   if (cardId === 'C126') {
     const result = hitAll(state, index, 3, 'geo', deaths).state
     return update(result, 1 - index, player => ({
-      ...player, field: player.field.map(f => f.health > 0 && !f.keywords.includes('frozen')
-        ? { ...f, keywords: [...f.keywords, 'frozen'] } : f),
+      ...player, field: player.field.map(f => f.health > 0 && !f.keywords.includes('petrified')
+        ? { ...f, keywords: [...f.keywords, 'petrified'] } : f),
     }))
   }
   if (cardId === 'C130') {
