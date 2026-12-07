@@ -270,5 +270,21 @@ export const productionTokens: Card[] = [
     token: true,
     keywords: ['cannot_attack'],
     description: 'このフォロワーが場に出たとき、このフォロワーを破壊する。\n【ラストワード】自分のリーダーに草元素2ダメージ。',
+  },  {
+    id: 'token-archon-stormeye', name: '暴風の目',
+    type: 'amulet', rarity: 'bronze', element: 'anemo', cost: 0, token: true,
+    description: '【カウントダウン_2】\n自分のターン終了時、相手の場のフォロワーすべてに風元素1ダメージ。初めて拡散した元素を記録し、その後は記録した元素で攻撃する。',
   },
+  {
+    id: 'token-archon-stone-stele', name: '岩柱',
+    type: 'amulet', rarity: 'bronze', element: 'geo', cost: 0, token: true,
+    description: '岩神・鍾離の元素スキルで生成される岩創造物。',
+  },
+  {
+    id: 'token-musou-no-hitotachi', name: '無想の一太刀',
+    type: 'spell', rarity: 'bronze', element: 'electro', cost: 0, token: true,
+    implementationStatus: 'data_only',
+    description: '雷神・雷電将軍のファンファーレで手札に加わる専用カード。効果は実装準備中。',
+  },
+
 ]
