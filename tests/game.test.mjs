@@ -1258,6 +1258,12 @@ test('専用トークン：ウサギ伯爵とグゥオパァーの原本ステ�
     ['草原核', 0, 0, 1],
     ['モラ', 0, undefined, undefined],
     ['豊穣の核', 0, 0, 1],
+    ['暴風の目', 0, undefined, undefined],
+    ['岩柱', 0, undefined, undefined],
+    ['無想の一太刀', 10, undefined, undefined],
+    ['ジェントルマン・アッシャー', 2, 2, 2],
+    ['シュヴァルマラン婦人', 2, 1, 2],
+    ['クラバレッタさん', 3, 3, 3],
   ])
   for(const card of productionTokens) {
     assert.equal(card.token, true)
@@ -4461,7 +4467,7 @@ test('テスト用カードデータは正式台帳から完全削除されて�
   const registry=getAllCards()
   assert.equal(productionCards.length,130)
   assert.equal(productionTokens.length,32)
-  assert.equal(registry.length,150)
+  assert.equal(registry.length,162)
   assert.equal(getDeckCardPool().length,130)
   assert.ok(registry.every(card=>!card.id.startsWith('test-')))
   assert.equal(getCard('test-elemental-caster'),undefined)
