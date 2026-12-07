@@ -4646,7 +4646,7 @@ test('カード詳細：カード一覧の正式カード・トークンを個�
   const { CardDetail } = await vite.ssrLoadModule('/src/components/CardDetail.tsx')
   const { getAllCards } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
   const cards = getAllCards()
-  assert.equal(cards.length, 150)
+  assert.equal(cards.length, 162)
   for (const [index, card] of cards.entries()) {
     const markup = renderToStaticMarkup(React.createElement(CardDetail, {
       card, onClose: () => {}, position: index + 1, total: cards.length,
@@ -4671,7 +4671,7 @@ test('カード詳細：画像未登録のカードでも内容が表示され�
   // Use an unregistered artwork ID to exercise the fallback independently of new art assets.
   const card = { ...getCard('C013'), id: 'test-missing-artwork' }
   const html = renderToStaticMarkup(React.createElement(CardDetail, {
-    card, onClose: () => {}, position: 1, total: 150,
+    card, onClose: () => {}, position: 1, total: 162,
   }))
   assert.match(html,/イラスト未登録/)
   assert.match(html,/ドドコ/)
