@@ -177,7 +177,7 @@ export function needsFriendlyPlayTarget(card: Card): boolean {
 }
 
 export function needsPlayTarget(card: Card): boolean {
-  return card.id === 'C018' || card.id === 'C116' || (card.effects ?? []).some(
+  return card.id === 'C018' || card.id === 'C116' || card.id === 'C128' || (card.effects ?? []).some(
     effect =>
       effect.trigger === 'on_play' &&
       effect.target === 'selected_enemy_follower'
@@ -343,7 +343,7 @@ function resolveTurnEffects(
     result = resolveEffects(
       result,
       playerId,
-      card?.effects ?? [],
+      source.keywords.includes('silenced') ? [] : card?.effects ?? [],
       trigger,
       undefined,
       sourceId,
@@ -351,7 +351,7 @@ function resolveTurnEffects(
     )
 
     result = resolveDeaths(result)
-    if (result.winnerId === null && trigger === 'turn_end') {
+    if (result.winnerId === null && trigger === 'turn_end' && !source.keywords.includes('silenced')) {
       result = resolvePyroGoldTurnEnd(result, playerId, sourceId, resolveDeaths)
       result = resolveHydroTurnEnd(result, playerId, sourceId)
       result = resolveHydroAdvancedTurnEnd(result, playerId, sourceId, resolveDeaths)
@@ -551,7 +551,7 @@ export function playCard(
     result = geoPlay(result, playerId, card.id)
     result = dendroPlay(result, playerId, card.id)
     result = dendroGoldPlay(result, playerId, card.id)
-    result = archonPlay(result, playerId, card.id)
+    result = archonPlay(result, playerId, card.id, targetId)
   }
   return resolveDeaths(result)
 }
@@ -579,7 +579,7 @@ export function canUseAbility(
   const owner = state.players[index]
   const follower = owner.field.find(f => f.instanceId === followerId)
   if (!follower || follower.health <= 0 ||
-      follower.keywords.includes('frozen')) return false
+      follower.keywords.includes('frozen') || follower.keywords.includes('silenced')) return false
   const card = getCard(follower.cardId)
   const ability = kind === 'skill' ? card?.elementalSkill : card?.elementalBurst
   if (!ability || (kind === 'skill'
