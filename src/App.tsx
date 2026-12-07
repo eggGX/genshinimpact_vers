@@ -2380,7 +2380,7 @@ function App({ online }: { online?: {
           onClick={() => { if (abilityFocus) handleUseAbility(abilityFocus, 'burst') }}>
           <span>元素爆発</span>
           <small>{abilityFocusCard?.elementalBurst
-            ? `EN ${abilityFocusCard.elementalBurst.energyCost ?? 0}` : '—'}</small>
+            ? abilityFocusCard?.id === 'C130' ? '墓場 10' : `EN ${abilityFocusCard.elementalBurst.energyCost ?? 0}` : '—'}</small>
         </button>
       </aside>
 
