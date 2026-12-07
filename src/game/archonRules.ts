@@ -63,7 +63,7 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string): G
   return state
 }
 export function archonSkill(
-  state: GameState, ownerId: string, cardId: string, followerId: string,
+  state: GameState, ownerId: string, cardId: string, _followerId: string,
   deaths: DeathResolver
 ): GameState {
   const index = state.players.findIndex(player => player.id === ownerId)
