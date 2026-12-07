@@ -1,6 +1,6 @@
-import type { ElementType, GameState, Player } from './types'
+import type { ElementType, Follower, GameState, Player } from './types'
 import { resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
-import { addLeaderShield } from './leaderShield'
+import { addLeaderShield, healLeader } from './leaderShield'
 import { grantUniqueCrest } from './crestUtils'
 import { createSummonedFollower } from './neutralRules'
 import { getCard } from '../data/cardRegistry'
@@ -94,6 +94,16 @@ export function archonSkill(
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C125') return hitAll(state, index, 1, 'anemo', deaths).state
+  if (cardId === 'C129') {
+    if (targetId === 'mode:pneuma') return addCrest(state, index, 'archon-furina-salon', 2)
+    if (targetId !== 'mode:ousia') return state
+    let result = deaths(resolveLeaderElementalHit(state, index, 1, undefined, index))
+    if (result.winnerId !== null) return result
+    const tokens = ['token-furina-ushe','token-furina-chevalmarin','token-furina-crabaletta']
+    const token = tokens[Math.floor(Math.random()*tokens.length)]
+    return update(result, index, p => p.field.length + (p.amulets?.length ?? 0) >= 5
+      ? p : { ...p, field: [...p.field, createSummonedFollower(token)] })
+  }
   if (cardId === 'C128') {
     const result = hitAll(state, index, 1, 'dendro', deaths).state
     return addCrest(result, index, 'archon-nahida-mark', 2)
@@ -125,6 +135,7 @@ export function archonBurst(
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C125') return addAmulet(state, index, 'token-archon-stormeye', 2)
+  if (cardId === 'C129') return addCrest(state, index, 'archon-furina-carnival', 2)
   if (cardId === 'C128') {
     const elements = state.players[index].deck.map(id => getCard(id)?.element)
     const boons: ElementType[] = (['pyro','hydro','electro'] as ElementType[])
@@ -205,6 +216,25 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
     if (!candidates.length) continue
     const victim = candidates[Math.floor(Math.random() * candidates.length)]
     result = hitFollower(result, 1 - index, victim.instanceId, 3, 'pyro', index, deaths).state
+  }
+  // Furina Pneuma heals the friendly board and the leader each owner turn end.
+  for (const crest of (state.players[index].crests ?? []).filter(c => c.id === 'archon-furina-salon')) {
+    if (result.winnerId !== null) break
+    if (!result.players[index].crests?.some(c => c.id === crest.id)) continue
+    result = update(result, index, p => ({ ...healLeader(p, 1),
+      field: p.field.map(f => f.health > 0
+        ? { ...f, health: Math.min(f.maxHealth, f.health + 1) } : f),
+    }))
+  }
+  // Ushers attack once at their owner's turn end.
+  for (const tokenId of (state.players[index].field ?? []).filter(f =>
+    f.cardId === 'token-furina-ushe' && f.health > 0).map(f => f.instanceId)) {
+    if (result.winnerId !== null) break
+    if (!result.players[index].field.some(f => f.instanceId === tokenId && f.health > 0)) continue
+    const foes = result.players[1-index].field.filter(f => f.health > 0)
+    if (!foes.length) continue
+    const chosen = foes[Math.floor(Math.random()*foes.length)]
+    result = hitFollower(result, 1-index, chosen.instanceId, 1, 'hydro', index, deaths).state
   }
   if (result.winnerId !== null) return result
   if ((result.players[index].crests ?? []).some(c => c.id === 'archon-zhongli') &&
@@ -291,4 +321,35 @@ export function archonReaction(state: GameState, affectedOwnerIndex: number, rea
   result = hitAll(result, index, domain?.usedElements.includes('pyro') ? 2 : 1,
     'dendro', s => s).state
   return result
+}
+
+/** Raiden's ten-PP spell: defeat its selected follower to trigger leader damage. */
+export function archonSpell(
+  state: GameState, ownerId: string, cardId: string, targetId: string | undefined,
+  deaths: DeathResolver
+): GameState {
+  if (cardId !== 'token-musou-no-hitotachi' || !targetId) return state
+  const index = state.players.findIndex(p => p.id === ownerId)
+  if (index < 0 || state.winnerId !== null) return state
+  const original = state.players[1-index].field.find(f => f.instanceId === targetId && f.health > 0)
+  if (!original) return state
+  const hit = resolveElementalDamage(original, 5, 'electro')
+  let result = update(state, 1-index, p => ({
+    ...p, field: p.field.map(f => f.instanceId === targetId ? hit.follower : f),
+  }))
+  result = deaths(resolveReactionConsequence(result, 1-index, targetId,
+    hit.reaction, hit.reactedElement, index))
+  if (hit.follower.health <= 0 && result.winnerId === null) {
+    result = deaths(resolveLeaderElementalHit(result, 1-index, 10, 'electro', index))
+  }
+  return result
+}
+/** Furina's Last Word summons a copy without its Last Word or the God trait. */
+export function archonDestroy(state: GameState, ownerId: string, source: Follower): GameState {
+  if (source.cardId !== 'C129' || source.keywords.includes('archon-furina-reborn')) return state
+  const index = state.players.findIndex(p => p.id === ownerId)
+  if (index < 0 || state.winnerId !== null) return state
+  return update(state, index, owner => owner.field.length + (owner.amulets?.length ?? 0) >= 5
+    ? owner : { ...owner, field: [...owner.field,
+      createSummonedFollower('C129', ['archon-furina-reborn', 'no_god_trait'])] })
 }
