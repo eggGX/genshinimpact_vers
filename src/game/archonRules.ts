@@ -291,9 +291,8 @@ export function resetArchonTurnBuffs(state: GameState, ownerId: string): GameSta
         return { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro') }
       }
       if (f.cardId === 'C130' && f.keywords.some(k => k.startsWith('archon-mavuika-'))) {
-        const skill = f.keywords.includes('archon-mavuika-skill')
         const burst = f.keywords.includes('archon-mavuika-burst')
-        return { ...f, attack: Math.max(0, f.attack - (skill ? 2 : 0) - (burst ? 3 : 0)),
+        return { ...f, attack: Math.max(0, f.attack - (burst ? 3 : 0)),
           keywords: f.keywords.filter(k => !k.startsWith('archon-mavuika-') &&
             k !== 'normal_attack_pyro' && k !== 'storm' && k !== 'rush' && k !== 'rush_only') }
       }

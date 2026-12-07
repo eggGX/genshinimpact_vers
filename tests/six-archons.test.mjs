@@ -102,3 +102,27 @@ test('Mavuika uses ten graveyard cards for burst instead of shared energy', () =
   assert.equal(used.players[0].graveyard.length,0)
   assert.equal(used.players[0].field.find(f=>f.instanceId===hero.instanceId).attack,8)
 })
+test('Mavuika keeps the skill attack buff but loses the temporary burst buff and keywords', () => {
+  const s = game('C130')
+  const played = engine.playCard(s, 'player1', 0)
+  const id = played.players[0].field.find(f => f.cardId === 'C130').instanceId
+  const get = state => state.players[0].field.find(f => f.instanceId === id)
+  const skilled = engine.activateAbility(played, id, 'skill')
+  assert.equal(get(skilled).attack, 7)
+  assert.equal(get(skilled).keywords.includes('normal_attack_pyro'), true)
+  const opponentTurn = engine.endTurn(skilled)
+  assert.equal(get(opponentTurn).attack, 7)
+  assert.equal(get(opponentTurn).keywords.includes('rush'), false)
+  assert.equal(get(opponentTurn).keywords.includes('normal_attack_pyro'), false)
+
+  const next = engine.endTurn(opponentTurn)
+  next.players[0].pp = 10
+  next.players[0].graveyard = Array(10).fill('C001')
+  const burst = engine.activateAbility(next, id, 'burst')
+  assert.equal(get(burst).attack, 10)
+  assert.equal(get(burst).keywords.includes('storm'), true)
+  const afterBurst = engine.endTurn(burst)
+  assert.equal(get(afterBurst).attack, 7)
+  assert.equal(get(afterBurst).keywords.includes('storm'), false)
+  assert.equal(get(afterBurst).keywords.includes('normal_attack_pyro'), false)
+})
