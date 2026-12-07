@@ -597,6 +597,9 @@ export function canUseAbility(
   if (kind === 'skill' && card?.id === 'C066' &&
       !owner.field.some(f => f.health > 0 && getCard(f.cardId)?.element === 'electro')) return false
   if (kind === 'burst' && owner.energy < (ability.energyCost ?? 0)) return false
+  if (kind === 'burst' && card?.id === 'C130' && owner.graveyard.length < 10) return false
+  if (kind === 'burst' && card?.id === 'C125' &&
+      owner.field.length + (owner.amulets?.length ?? 0) >= MAX_FIELD_SIZE) return false
   if (card && needsFriendlyAbilityTarget(card, kind) &&
       !owner.field.some(f => f.health > 0 && getCard(f.cardId)?.element === 'electro')) return false
   if (card && needsAbilityTarget(card, kind) && !state.players[1 - index].field.some(f => f.health > 0 && !f.keywords.includes('aura') && !f.keywords.includes('stealth'))) {
@@ -647,6 +650,8 @@ export function activateAbility(
       ? Math.min(5, owner.energy + 1)
       : owner.energy - (ability.energyCost ?? 0),
     pp: kind === 'skill' ? owner.pp - (ability.ppCost ?? 0) : owner.pp,
+    graveyard: kind === 'burst' && card.id === 'C130'
+      ? owner.graveyard.slice(10) : owner.graveyard,
     field: owner.field.map(f =>
       f.instanceId === followerId
         ? { ...f,
