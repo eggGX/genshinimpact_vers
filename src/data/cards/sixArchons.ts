@@ -28,7 +28,7 @@ export const sixArchonCards: Card[] = [
     "traits": [
       "神"
     ],
-    "implementationStatus": "data_only"
+    "implementationStatus": "playable"
   },
   {
     "id": "C126",
@@ -56,7 +56,7 @@ export const sixArchonCards: Card[] = [
     "traits": [
       "神"
     ],
-    "implementationStatus": "data_only"
+    "implementationStatus": "playable"
   },
   {
     "id": "C127",
@@ -168,6 +168,6 @@ export const sixArchonCards: Card[] = [
     },
     "type": "follower",
     "rarity": "legendary",
-    "implementationStatus": "data_only"
+    "implementationStatus": "playable"
   }
 ]
