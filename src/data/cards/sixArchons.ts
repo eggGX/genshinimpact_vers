@@ -164,6 +164,7 @@ export const sixArchonCards: Card[] = [
     },
     "elementalBurst": {
       "name": "天を焦がす命の太陽",
+      "energyCost": 0,
       "effects": []
     },
     "type": "follower",
