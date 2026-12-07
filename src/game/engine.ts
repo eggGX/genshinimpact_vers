@@ -24,6 +24,7 @@ import { resolveDilucSkill, resolveDilucBurst, transformLyney, resolveLegendaryA
 import { resolvePyroDestroy, resolvePyroSpell, resolvePyroAmuletPlay, resolvePyroTurnEnd, resolvePyroAttackAfter, resolvePyroGoldPlay, resolvePyroGoldSkill, resolvePyroGoldTurnEnd } from './pyroRules'
 import { applyNeutralAttackBuff, isGuarded, resolveNeutralDestroy, resolveNeutralPlay, resolveNeutralTurnEnd, resolveGrantedRevival } from './neutralRules'
 import { absorbDamage, restoreInherentAura, resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
+import { archonPlay, archonSkill, archonBurst, archonTurnEnd, archonAttack, archonIgnoreGuard, resetArchonTurnBuffs } from './archonRules'
 
 /** Resolve temporary elemental infusions before the card's printed normal attack element. */
 function normalAttackElement(follower: Follower) {
@@ -550,6 +551,7 @@ export function playCard(
     result = geoPlay(result, playerId, card.id)
     result = dendroPlay(result, playerId, card.id)
     result = dendroGoldPlay(result, playerId, card.id)
+    result = archonPlay(result, playerId, card.id)
   }
   return resolveDeaths(result)
 }
@@ -688,6 +690,7 @@ export function activateAbility(
     if (card.id === 'C099') result = geoNaviaSkill(result, owner.id, targetId)
     result = dendroGoldSkill(result, owner.id, followerId, card.id, targetId)
     result = dendroLegendarySkill(result, owner.id, card.id, targetId)
+    result = archonSkill(result, owner.id, card.id, followerId, resolveDeaths)
   }
   if (result.winnerId === null && kind === 'burst') {
     if (card.id === 'C024') result = transformLyney(result, index, followerId)
@@ -700,6 +703,7 @@ export function activateAbility(
     if(card.id==='C098')result=geoChioriBurst(result,owner.id,resolveDeaths)
     if (card.id === 'C099') result = geoNaviaBurst(result, owner.id, resolveDeaths)
     result = dendroLegendaryBurst(result, owner.id, card.id, resolveDeaths)
+    result = archonBurst(result, owner.id, card.id, followerId, resolveDeaths)
   }
   return resolveDeaths(result)
 }
@@ -751,7 +755,7 @@ export function attackFollower(
   if (!canFollowerAttack(attacker)) return state
   if (isGuarded(enemy) && !defender.keywords.includes('guard') &&
       !attacker.keywords.includes('ignore_guard') &&
-      !attacker.keywords.includes('plunge_attack')) return state
+      !attacker.keywords.includes('plunge_attack') && !archonIgnoreGuard(owner)) return state
 
   state = geoEngage(state, owner.id, attackerId, targetId)
   state = catBoxEngage(state, owner.id, attackerId, targetId, resolveDeaths)
@@ -773,7 +777,7 @@ export function attackFollower(
     })) as [Player, Player],
   }
   const swept = raincutterAttackFollower(
-    dendroLegendaryAttack(geoSweepAttack(declared, owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
+    dendroLegendaryAttack(geoSweepAttack(archonAttack(declared, owner.id, attackerId, targetId, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
     owner.id, attackerId, targetId, resolveDeaths)
   if (swept.winnerId !== null || !swept.players[index].field.some(f => f.instanceId === attackerId && f.health > 0)) return swept
   // Attack declaration consumes the attack even if its triggered AoE destroys the target.
@@ -880,7 +884,7 @@ export function attackLeader(
   if (!attacker || !canFollowerAttack(attacker) ||
       (attacker.keywords.includes('rush_only') && !attacker.keywords.includes('storm')) ||
       (isGuarded(enemy) && !attacker.keywords.includes('plunge_attack') &&
-        !attacker.keywords.includes('ignore_guard'))) {
+        !attacker.keywords.includes('ignore_guard') && !archonIgnoreGuard(owner))) {
     return state
   }
 
@@ -893,7 +897,7 @@ export function attackLeader(
         : f),
     })) as [Player, Player],
   }
-  const triggered = raincutterAttackLeader(dendroLegendaryAttack(declared, owner.id, attackerId, resolveDeaths), owner.id, attackerId)
+  const triggered = raincutterAttackLeader(dendroLegendaryAttack(archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId)
   if (triggered.winnerId !== null || !triggered.players[index].field.some(f=>f.instanceId===attackerId&&f.health>0)) return triggered
   let buffed = dendroAttack(geoAttack(
     advancedAnemoAttack(
@@ -1003,6 +1007,7 @@ export function endTurn(state: GameState): GameState {
   if (result.winnerId !== null) return result
 
   result = resolvePyroTurnEnd(result, currentId, resolveDeaths)
+  result = archonTurnEnd(result, currentId, resolveDeaths)
   result = captureFrame(result, '炎元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
 
@@ -1050,6 +1055,7 @@ export function endTurn(state: GameState): GameState {
   result = captureFrame(result, '両プレイヤーへのターン終了時効果')
   if (result.winnerId !== null) return result
   result = resetAnemoTurnStatuses(result, currentId)
+  result = resetArchonTurnBuffs(result, currentId)
 
   // 燃焼：持ち主のターン終了時に1ダメージ、残りターンを1減らす。
   // ダメージ・持続時間は暫定のテスト仕様。
