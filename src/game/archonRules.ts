@@ -110,7 +110,7 @@ export function archonSkill(
   }
   if (cardId === 'C126') {
     const shielded = update(state, index, player => addLeaderShield(player, 2))
-    return addAmulet(shielded, index, 'token-archon-stone-stele', 3)
+    return addAmulet(shielded, index, 'token-archon-stone-stele', 2)
   }
   if (cardId === 'C127') {
     const result = update(state, index, player => ({ ...player, energy: Math.min(5, player.energy + 1) }))
@@ -204,10 +204,7 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
     a.cardId === 'token-archon-stone-stele').map(a => a.instanceId)) {
     if (result.winnerId !== null) break
     if (!result.players[index].amulets?.some(a => a.instanceId === steleId)) continue
-    const candidates = result.players[1 - index].field.filter(f => f.health > 0)
-    if (!candidates.length) continue
-    const victim = candidates[Math.floor(Math.random() * candidates.length)]
-    result = hitFollower(result, 1 - index, victim.instanceId, 1, 'geo', index, deaths).state
+    result = hitAll(result, index, 1, 'geo', deaths).state
   }
   for (const crest of (state.players[index].crests ?? []).filter(c => c.id === 'archon-mavuika-crest')) {
     if (result.winnerId !== null) break
