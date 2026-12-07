@@ -63,6 +63,8 @@ export function damageLeaderWithReaction(player: Player, amount: number, element
   remaining -= normal
   const crystallize = Math.min(current.crystallize, remaining)
   remaining -= crystallize
+  const healthDamage = Math.min(player.leaderHealth, remaining)
+  const furinaCarnival = player.crests?.some(c => c.id === 'archon-furina-carnival') ?? false
   return {
     player: {
       ...player,
@@ -71,6 +73,9 @@ export function damageLeaderWithReaction(player: Player, amount: number, element
         : quickenHit ? (player.leaderQuickenCharges ?? 0) - 1 : (player.leaderQuickenCharges ?? 0),
       leaderShield: { normal: current.normal - normal, crystallize: current.crystallize - crystallize },
       leaderHealth: Math.max(0, player.leaderHealth - remaining),
+      field: furinaCarnival && healthDamage > 0
+        ? player.field.map(f => f.health > 0 ? { ...f, attack: f.attack + 1 } : f)
+        : player.field,
       leaderSuperconduct: reaction === 'superconduct'
         ? true : physical && amount > 0 ? false : (player.leaderSuperconduct ?? false),
       leaderFrozenNextTurn: reaction === 'frozen' ? true : (player.leaderFrozenNextTurn ?? false),
@@ -92,8 +97,13 @@ export function healLeader(player: Player, amount: number): Player {
   let heal = Math.max(0, Math.trunc(amount))
   const absorbed = Math.min(player.bondOfLife ?? 0, heal)
   heal -= absorbed
+  const healthHealed = Math.min(Math.max(0, player.leaderMaxHealth - player.leaderHealth), heal)
+  const furinaCarnival = player.crests?.some(c => c.id === 'archon-furina-carnival') ?? false
   return { ...player,
     bondOfLife: Math.max(0, (player.bondOfLife ?? 0) - absorbed),
     leaderHealth: Math.min(player.leaderMaxHealth, player.leaderHealth + heal),
+    field: furinaCarnival && healthHealed > 0
+      ? player.field.map(f => f.health > 0 ? { ...f, attack: f.attack + 1 } : f)
+      : player.field,
   }
 }
