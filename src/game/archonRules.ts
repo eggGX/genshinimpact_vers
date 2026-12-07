@@ -97,7 +97,7 @@ export function archonSkill(
   if (cardId === 'C129') {
     if (targetId === 'mode:pneuma') return addCrest(state, index, 'archon-furina-salon', 2)
     if (targetId !== 'mode:ousia') return state
-    let result = deaths(resolveLeaderElementalHit(state, index, 1, undefined, index))
+    const result = deaths(resolveLeaderElementalHit(state, index, 1, undefined, index))
     if (result.winnerId !== null) return result
     const tokens = ['token-furina-ushe','token-furina-chevalmarin','token-furina-crabaletta']
     const token = tokens[Math.floor(Math.random()*tokens.length)]
