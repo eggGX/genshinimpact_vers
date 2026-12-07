@@ -89,7 +89,7 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string, ta
 }
 export function archonSkill(
   state: GameState, ownerId: string, cardId: string, followerId: string,
-  deaths: DeathResolver
+  deaths: DeathResolver, targetId?: string
 ): GameState {
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
@@ -221,10 +221,13 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
   for (const crest of (state.players[index].crests ?? []).filter(c => c.id === 'archon-furina-salon')) {
     if (result.winnerId !== null) break
     if (!result.players[index].crests?.some(c => c.id === crest.id)) continue
-    result = update(result, index, p => ({ ...healLeader(p, 1),
-      field: p.field.map(f => f.health > 0
-        ? { ...f, health: Math.min(f.maxHealth, f.health + 1) } : f),
-    }))
+    result = update(result, index, p => {
+      const healed = healLeader(p, 1)
+      return { ...healed,
+        field: healed.field.map(f => f.health > 0
+          ? { ...f, health: Math.min(f.maxHealth, f.health + 1) } : f),
+      }
+    })
   }
   // Ushers attack once at their owner's turn end.
   for (const tokenId of (state.players[index].field ?? []).filter(f =>
