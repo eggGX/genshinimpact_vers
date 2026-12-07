@@ -50,8 +50,8 @@ test('Nilou C124 and Bountiful Core are correctly registered', () => {
   assert.equal(n.elementalBurst?.energyCost,3)
   assert.deepEqual([core.name,core.cost,core.attack,core.health,core.token],
     ['豊穣の核',0,0,1,true])
-  assert.equal(productionCards.length,124)
-  assert.equal(productionTokens.length,26)
+  assert.equal(productionCards.length,130)
+  assert.equal(productionTokens.length,32)
   assert.equal(validateProductionCards(productionCards).ready,true)
 })
 
