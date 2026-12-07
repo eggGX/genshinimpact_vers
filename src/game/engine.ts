@@ -24,7 +24,7 @@ import { resolveDilucSkill, resolveDilucBurst, transformLyney, resolveLegendaryA
 import { resolvePyroDestroy, resolvePyroSpell, resolvePyroAmuletPlay, resolvePyroTurnEnd, resolvePyroAttackAfter, resolvePyroGoldPlay, resolvePyroGoldSkill, resolvePyroGoldTurnEnd } from './pyroRules'
 import { applyNeutralAttackBuff, isGuarded, resolveNeutralDestroy, resolveNeutralPlay, resolveNeutralTurnEnd, resolveGrantedRevival } from './neutralRules'
 import { absorbDamage, restoreInherentAura, resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
-import { archonPlay, archonSkill, archonBurst, archonTurnEnd, archonAttack, archonIgnoreGuard, resetArchonTurnBuffs } from './archonRules'
+import { archonPlay, archonSkill, archonBurst, archonTurnEnd, archonAttack, archonIgnoreGuard, resetArchonTurnBuffs, archonSpell, archonDestroy } from './archonRules'
 
 /** Resolve temporary elemental infusions before the card's printed normal attack element. */
 function normalAttackElement(follower: Follower) {
@@ -177,7 +177,7 @@ export function needsFriendlyPlayTarget(card: Card): boolean {
 }
 
 export function needsPlayTarget(card: Card): boolean {
-  return card.id === 'C018' || card.id === 'C116' || card.id === 'C128' || (card.effects ?? []).some(
+  return card.id === 'C018' || card.id === 'C116' || card.id === 'C128' || card.id === 'token-musou-no-hitotachi' || (card.effects ?? []).some(
     effect =>
       effect.trigger === 'on_play' &&
       effect.target === 'selected_enemy_follower'
@@ -295,6 +295,7 @@ function resolveDeaths(state: GameState): GameState {
       result = electroDestroy(result, ownerId, follower)
       result = resolveAnemoDestroy(result, ownerId, follower)
       result = dendroDestroy(result, ownerId, follower)
+      result = archonDestroy(result, ownerId, follower)
       result = resolveGrantedRevival(result, ownerId, follower)
       // Keep each Last Word distinct, including chained damage and destruction.
       result = captureFrame(result, `${card?.name ?? follower.cardId}：ラストワード解決`)
@@ -469,6 +470,7 @@ export function playCard(
     next = dendroSpell(next, playerId, card.id,
       card.id === 'C123' ? player.hand[Number(targetId!.slice(5))] : undefined)
     next = dendroSilverSpell(next, playerId, card.id, resolveDeaths)
+    next = archonSpell(next, playerId, card.id, targetId, resolveDeaths)
     if (card.id === 'C030') next = grantRaincutter(next, playerId, targetId)
     return resolveDeaths(next)
   }
@@ -634,6 +636,8 @@ export function activateAbility(
       return state
     }
   }
+  if (card.id === 'C129' && kind === 'skill' &&
+      targetId !== 'mode:ousia' && targetId !== 'mode:pneuma') return state
   if (card.id === 'C083' && kind === 'skill') {
     if (!targetId?.startsWith('hand:')) return state
     const handIndex = Number(targetId.slice(5))
@@ -695,7 +699,7 @@ export function activateAbility(
     if (card.id === 'C099') result = geoNaviaSkill(result, owner.id, targetId)
     result = dendroGoldSkill(result, owner.id, followerId, card.id, targetId)
     result = dendroLegendarySkill(result, owner.id, card.id, targetId)
-    result = archonSkill(result, owner.id, card.id, followerId, resolveDeaths)
+    result = archonSkill(result, owner.id, card.id, followerId, resolveDeaths, targetId)
   }
   if (result.winnerId === null && kind === 'burst') {
     if (card.id === 'C024') result = transformLyney(result, index, followerId)
