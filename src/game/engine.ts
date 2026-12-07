@@ -723,6 +723,7 @@ export function canFollowerAttack(
   return (
     follower.health > 0 &&
     !follower.keywords.includes('frozen') &&
+    !follower.keywords.includes('petrified') &&
     !follower.keywords.includes('cannot_attack') &&
     follower.canAttack &&
     (follower.keywords.includes('double_attack')
@@ -1154,7 +1155,7 @@ export function endTurn(state: GameState): GameState {
           ...p,
           field: p.field.map(f => ({
             ...f,
-            keywords: f.keywords.filter(k => k !== 'frozen'),
+            keywords: f.keywords.filter(k => k !== 'frozen' && k !== 'petrified'),
           })),
         }
       : p
