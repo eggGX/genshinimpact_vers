@@ -7,15 +7,15 @@ export const RARITY_ORDER: Rarity[] = ['bronze', 'silver', 'gold', 'legendary']
 
 export const PLANNED_CARD_COUNTS: Record<ElementType, Record<Rarity, number>> = {
   none:    { bronze: 4, silver: 5, gold: 2, legendary: 0 },
-  pyro:    { bronze: 4, silver: 5, gold: 4, legendary: 3 },
-  hydro:   { bronze: 4, silver: 5, gold: 4, legendary: 4 },
+  pyro:    { bronze: 4, silver: 5, gold: 4, legendary: 4 },
+  hydro:   { bronze: 4, silver: 5, gold: 4, legendary: 5 },
   cryo:    { bronze: 4, silver: 5, gold: 4, legendary: 3 },
-  electro: { bronze: 4, silver: 5, gold: 4, legendary: 3 },
-  anemo:   { bronze: 4, silver: 5, gold: 4, legendary: 3 },
-  geo:     { bronze: 4, silver: 5, gold: 4, legendary: 3 },
-  dendro:  { bronze: 4, silver: 5, gold: 4, legendary: 3 },
+  electro: { bronze: 4, silver: 5, gold: 4, legendary: 4 },
+  anemo:   { bronze: 4, silver: 5, gold: 4, legendary: 4 },
+  geo:     { bronze: 4, silver: 5, gold: 4, legendary: 4 },
+  dendro:  { bronze: 4, silver: 5, gold: 4, legendary: 4 },
 }
-export const PLANNED_TOTAL = 124
+export const PLANNED_TOTAL = 130
 
 export interface CardSlotStatus {
   element: ElementType
