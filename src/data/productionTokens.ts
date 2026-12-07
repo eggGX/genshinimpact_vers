@@ -282,9 +282,27 @@ export const productionTokens: Card[] = [
   },
   {
     id: 'token-musou-no-hitotachi', name: '無想の一太刀',
-    type: 'spell', rarity: 'bronze', element: 'electro', cost: 0, token: true,
-    implementationStatus: 'data_only',
-    description: '雷神・雷電将軍のファンファーレで手札に加わる専用カード。効果は実装準備中。',
+    type: 'spell', rarity: 'bronze', element: 'electro', cost: 10, token: true,
+    implementationStatus: 'playable',
+    description: '相手の場のフォロワー1枚を選ぶ。それに雷元素5ダメージ。このダメージで破壊されたなら、相手のリーダーに雷元素10ダメージ。',
   },
 
+  {
+    id: 'token-furina-ushe', name: 'ジェントルマン・アッシャー',
+    type: 'follower', rarity: 'bronze', element: 'hydro', cost: 2, attack: 2, health: 2,
+    token: true, normalAttackElement: 'hydro',
+    description: '【元素攻撃：水】\n自分のターン終了時、ランダムな相手フォロワー1体に水元素1ダメージ。',
+  },
+  {
+    id: 'token-furina-chevalmarin', name: 'シュヴァルマラン婦人',
+    type: 'follower', rarity: 'bronze', element: 'hydro', cost: 2, attack: 1, health: 2,
+    token: true, normalAttackElement: 'hydro', keywords: ['storm', 'double_attack'],
+    description: '【疾走】【2回攻撃】【元素攻撃：水】',
+  },
+  {
+    id: 'token-furina-crabaletta', name: 'クラバレッタさん',
+    type: 'follower', rarity: 'bronze', element: 'hydro', cost: 3, attack: 3, health: 3,
+    token: true, normalAttackElement: 'hydro',
+    description: '【元素攻撃：水】',
+  },
 ]
