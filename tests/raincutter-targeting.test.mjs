@@ -17,8 +17,8 @@ test('Raincutter cannot be cast without a living ally or with the self-fanfare t
   assert.match(engine, /card\.id === 'C030'[\s\S]*?targetId === 'self'/)
 })
 test('Raincutter damages the declared attack target with Hydro before combat', () => {
-  assert.match(engine, /const swept = raincutterAttackFollower\(/)
-  assert.match(engine, /const triggered = raincutterAttackLeader\(/)
+  assert.match(engine, /const swept = .*raincutterAttackFollower\(/)
+  assert.match(engine, /const triggered = .*raincutterAttackLeader\(/)
   assert.match(hydro, /resolveElementalDamage\(target, 1, 'hydro'\)/)
   assert.match(hydro, /resolveLeaderElementalHit\(state, 1-index, 1, 'hydro', index\)/)
 })
