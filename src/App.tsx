@@ -1198,6 +1198,7 @@ function App({ online }: { online?: {
     const card = getCard(follower.cardId)
     if (!card) return
     if ((card.id === 'C083' && kind === 'skill') ||
+        (card.id === 'C129' && kind === 'skill') ||
         needsAbilityTarget(card, kind) || needsFriendlyAbilityTarget(card, kind)) {
       setSelectedAbility({ followerId: follower.instanceId, kind })
       setSelectedAttackerId(null)
@@ -2354,6 +2355,24 @@ function App({ online }: { online?: {
           <small>{abilityFocusCard?.elementalSkill
             ? `PP ${abilityFocusCard.elementalSkill.ppCost ?? 0}` : '—'}</small>
         </button>
+        {selectedAbility?.kind === 'skill' &&
+          currentPlayer.field.some(f => f.instanceId === selectedAbility.followerId && f.cardId === 'C129') && (
+          <div className="furina-mode-choices" aria-label="フリーナの元素スキルモード選択">
+            {(['ousia', 'pneuma'] as const).map(mode => (
+              <button type="button" key={mode}
+                disabled={!onlineCanAct || !canUseAbility(game, selectedAbility.followerId, 'skill')}
+                onClick={() => {
+                  const followerId = selectedAbility.followerId
+                  if (online) onlineSend({ type: 'ability', followerId, kind: 'skill', targetId: `mode:${mode}` })
+                  else animateAction(previous => activateAbility(previous, followerId, 'skill', `mode:${mode}`),
+                    `フリーナ：${mode === 'ousia' ? 'ウーシア' : 'プネウマ'}`, 'C129', 'skill')
+                  resetSelection()
+                }}>
+                {mode === 'ousia' ? 'ウーシア：召喚' : 'プネウマ：回復'}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className="battle-ability-rail-button battle-ability-rail-button--burst"
           disabled={!abilityFocus || !abilityFocusCard?.elementalBurst || !onlineCanAct ||
             !canUseAbility(game, abilityFocus.instanceId, 'burst')}
