@@ -5,6 +5,7 @@ import {
 } from './engine'
 import type { GameState, Follower, Card, ElementType } from './types'
 import { isGuarded } from './neutralRules'
+import { archonIgnoreGuard } from './archonRules'
 
 /** Browser-only practice opponent. Never used by the online server. */
 export type CpuAction =
@@ -69,7 +70,7 @@ export function cpuCandidates(state: GameState): CpuAction[] {
   const choices: Candidate[] = []
 
   // Taking lethal has absolute priority over developing the board.
-  const guard = isGuarded(enemy)
+  const guard = isGuarded(enemy) && !archonIgnoreGuard(owner)
   for (const follower of owner.field) {
     if (!canFollowerAttack(follower)) continue
     if ((!guard || follower.keywords.includes('plunge_attack') || follower.keywords.includes('ignore_guard')) &&
@@ -157,7 +158,12 @@ export function cpuCandidates(state: GameState): CpuAction[] {
         choices.push({action:{type:'ability',followerId:follower.instanceId,
           kind,targetId,cardId:card.id},score:base+bonus})
       }
-      if (card.id === 'C083' && kind === 'skill') {
+      if (card.id === 'C129' && kind === 'skill') {
+        const canSummon = owner.field.length + (owner.amulets?.length ?? 0) < 5
+        const alreadyHealing = owner.crests?.some(crest => crest.id === 'archon-furina-salon')
+        if (canSummon && owner.leaderHealth > 1) append('mode:ousia')
+        if (!alreadyHealing) append('mode:pneuma', !canSummon || owner.leaderHealth <= 3 ? 2 : -1)
+      } else if (card.id === 'C083' && kind === 'skill') {
         owner.hand.forEach((id, index) => {
           if (['pyro','hydro','cryo','electro'].includes(getCard(id)?.element ?? ''))
             append(`hand:${index}`, -(getCard(id)?.cost ?? 0) * 1.5)

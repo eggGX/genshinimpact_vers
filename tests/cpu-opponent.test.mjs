@@ -91,3 +91,61 @@ test('practice CPU does not act on human turns or during mulligan', () => {
   assert.equal(started.currentPlayerId,'player1')
   assert.equal(cpuEngine.nextCpuAction(started,0),null)
 })
+
+function cpuTurn() {
+  const state = gameEngine.createInitialGameState()
+  state.phase = 'main'
+  state.currentPlayerId = 'player2'
+  state.players[1].hand = []
+  state.players[1].pp = 1
+  return state
+}
+
+function addFollower(player, cardId, keywords = []) {
+  const card = gameEngine.getCard(cardId)
+  const f = {
+    instanceId: player.id + '-' + player.field.length,
+    cardId, attack: card.attack, health: card.health, maxHealth: card.health,
+    skillUsed: false, burstUsed: false, aura: [], shield: {normal: 0, crystallize: 0},
+    canAttack: true, hasAttacked: false, keywords,
+  }
+  player.field.push(f)
+  return f
+}
+
+test('CPU Furina uses Ousia when there is room and her leader is healthy', () => {
+  const state = cpuTurn()
+  const furina = addFollower(state.players[1], 'C129')
+  furina.canAttack = false
+  const turn = cpuEngine.nextCpuAction(state, 0)
+  assert.equal(turn.action.targetId, 'mode:ousia')
+  assert.equal(turn.result.players[1].leaderHealth, 19)
+  assert.equal(turn.result.players[1].field.length, 2)
+})
+
+test('CPU Furina uses Pneuma instead of dying to Ousia at 1 health', () => {
+  const state = cpuTurn()
+  const furina = addFollower(state.players[1], 'C129')
+  furina.canAttack = false
+  state.players[1].leaderHealth = 1
+  const turn = cpuEngine.nextCpuAction(state, 0)
+  assert.equal(turn.action.targetId, 'mode:pneuma')
+  assert.equal(turn.result.winnerId, null)
+  assert.equal(gameEngine.endTurn(turn.result).players[1].leaderHealth, 2)
+})
+
+test('CPU attacks through an opposing Guard while Venti is active', () => {
+  const state = cpuTurn()
+  const enemy = state.players[0]
+  const owner = state.players[1]
+  enemy.leaderHealth = 1
+  addFollower(enemy, 'C001', ['guard'])
+  const venti = addFollower(owner, 'C125')
+  venti.canAttack = false
+  const ally = addFollower(owner, 'C001')
+  const turn = cpuEngine.nextCpuAction(state, 0)
+  assert.deepEqual(turn.action, {type: 'attackLeader', attackerId: ally.instanceId})
+  assert.equal(turn.result.winnerId, 'player2')
+  venti.keywords.push('silenced')
+  assert.ok(!cpuEngine.cpuCandidates(state).some(action => action.type === 'attackLeader'))
+})
