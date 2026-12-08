@@ -20,7 +20,7 @@ export const cardArtwork: Readonly<Partial<Record<string, string>>> = {
   'C123': '/card-art/C123.webp', // 夢境の力
   'token-mora': '/card-art/token-mora.webp', // モラ
   'C124': '/card-art/C124.webp', // ズバイルシアターの踊り子・ニィロウ
-  'token-bountiful-core': '/card-art/C125.webp', // 豊穣の核
+  'token-bountiful-core': '/card-art/token-bountiful-core.webp', // 豊穣の核
   'token-cryo-itzpapa': '/card-art/token-cryo-itzpapa.webp', // イツパパ
   'token-oz': '/card-art/token-oz.webp', // オズ
   'token-sesshou-sakura': '/card-art/token-sesshou-sakura.webp', // 殺生櫻
