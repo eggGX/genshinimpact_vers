@@ -126,3 +126,211 @@ test('Mavuika keeps the skill attack buff but loses the temporary burst buff and
   assert.equal(get(afterBurst).keywords.includes('storm'), false)
   assert.equal(get(afterBurst).keywords.includes('normal_attack_pyro'), false)
 })
+
+const getFollower = (s, id, side = 0) => s.players[side].field.find(f => f.instanceId === id)
+const hasAura = (auras, element) => auras?.some(a => a.element === element)
+const nextOwnTurn = s => engine.endTurn(engine.endTurn(s))
+
+test('Raiden retains Electro normal attacks after the burst turn but not the energy bonus', () => {
+  const s = game('C127')
+  const raiden = follower(s, 0, 'C127')
+  s.players[0].energy = 4
+  const burst = engine.activateAbility(s, raiden.instanceId, 'burst')
+  const firstAttack = engine.attackLeader(burst, raiden.instanceId)
+  assert.equal(firstAttack.players[0].energy, 2)
+  const next = nextOwnTurn(firstAttack)
+  const target = follower(next, 1, 'C001', 8)
+  const attacked = engine.attackFollower(next, raiden.instanceId, target.instanceId)
+  assert.ok(hasAura(getFollower(attacked, target.instanceId, 1).aura, 'electro'))
+  assert.equal(attacked.players[0].energy, 2)
+})
+
+test('Raiden leader crest still triggers on attacks by silenced followers', () => {
+  const s = game('C127')
+  const raiden = follower(s, 0, 'C127')
+  const ally = follower(s, 0)
+  ally.keywords = ['silenced']
+  const target = follower(s, 1, 'C001', 8)
+  const active = engine.activateAbility(s, raiden.instanceId, 'skill')
+  const attacked = engine.attackFollower(active, ally.instanceId, target.instanceId)
+  assert.equal(getFollower(attacked, target.instanceId, 1).health, 8 - ally.attack - 1)
+  assert.ok(hasAura(getFollower(attacked, target.instanceId, 1).aura, 'electro'))
+  const leader = engine.attackLeader(active, ally.instanceId)
+  assert.equal(leader.players[1].leaderHealth, 20 - ally.attack - 1)
+})
+
+test('Nahida silence stops Usher’s turn-end ability without affecting a different copy', () => {
+  const s = game('C128')
+  const ushe = 'token-furina-ushe'
+  const target = follower(s, 1, ushe, 2)
+  const ally = follower(s, 1, ushe, 2)
+  const played = engine.playCard(s, 'player1', 0, target.instanceId)
+  assert.ok(getFollower(played, target.instanceId, 1).keywords.includes('silenced'))
+  assert.ok(!getFollower(played, ally.instanceId, 1).keywords.includes('silenced'))
+  const foeEnd = nextOwnTurn(played)
+  const nahida = foeEnd.players[0].field.find(f => f.cardId === 'C128')
+  assert.equal(nahida?.health, 1)
+})
+
+test('Mavuika skill allows a newly played follower to hit followers but does not block an established leader attack', () => {
+  const s = game('C130')
+  const played = engine.playCard(s, 'player1', 0)
+  const hero = played.players[0].field.find(f => f.cardId === 'C130')
+  const skilled = engine.activateAbility(played, hero.instanceId, 'skill')
+  assert.equal(engine.attackLeader(skilled, hero.instanceId), skilled)
+  const established = nextOwnTurn(skilled)
+  established.players[0].pp = 2
+  const again = engine.activateAbility(established, hero.instanceId, 'skill')
+  const attacked = engine.attackLeader(again, hero.instanceId)
+  assert.equal(attacked.players[1].leaderHealth, 11)
+})
+
+test('Mavuika revives a destroyed Natlan follower even after it was spent from the graveyard', () => {
+  const s = game('C130')
+  const fallen = follower(s, 0, 'C073', 1)
+  const enemy = follower(s, 1, 'C001', 8)
+  let state = engine.attackFollower(s, fallen.instanceId, enemy.instanceId)
+  assert.ok(state.players[0].graveyard.includes('C073'))
+  const hero = follower(state, 0, 'C130')
+  state.players[0].graveyard.push(...Array(9).fill('C001'))
+  state = engine.activateAbility(state, hero.instanceId, 'burst')
+  assert.deepEqual(state.players[0].graveyard, [])
+  state = engine.playCard(state, 'player1', 0)
+  assert.equal(state.players[0].field.filter(f => f.cardId === 'C073').length, 1)
+})
+
+test('Mavuika does not revive a Natlan card merely discarded into the graveyard', () => {
+  const s = game('C130')
+  s.players[0].graveyard = ['C073']
+  const played = engine.playCard(s, 'player1', 0)
+  assert.ok(!played.players[0].field.some(f => f.cardId === 'C073'))
+})
+
+test('Venti ignores Guard for allies; Stormeye records Swirl, strikes twice, and expires into graveyard', () => {
+  const s = game('C125')
+  const venti = follower(s, 0, 'C125')
+  const ally = follower(s, 0)
+  const enemy = follower(s, 1, 'C001', 15)
+  enemy.keywords.push('guard')
+  enemy.aura = [{element: 'cryo', duration: 2}]
+  s.players[0].energy = 3
+  assert.ok(engine.attackLeader(s, ally.instanceId).players[1].leaderHealth < 20)
+  const burst = engine.activateAbility(s, venti.instanceId, 'burst')
+  const firstEnd = engine.endTurn(burst)
+  assert.equal(firstEnd.players[0].amulets[0].recordedElement, 'cryo')
+  assert.equal(getFollower(firstEnd, enemy.instanceId, 1).health, 14)
+  const firstStart = engine.endTurn(firstEnd)
+  assert.equal(firstStart.players[0].amulets[0].turnsRemaining, 1)
+  const secondEnd = engine.endTurn(firstStart)
+  assert.equal(getFollower(secondEnd, enemy.instanceId, 1).health, 13)
+  assert.ok(hasAura(getFollower(secondEnd, enemy.instanceId, 1).aura, 'cryo'))
+  const expired = engine.endTurn(secondEnd)
+  assert.ok(expired.players[0].graveyard.includes('token-archon-stormeye'))
+  assert.equal(expired.players[0].amulets.length, 0)
+})
+
+test('Zhongli stone stele hits the whole enemy board twice, then enters graveyard; crest does not', () => {
+  const s = game('C126')
+  const enemies = [follower(s, 1, 'C001', 10), follower(s, 1, 'C001', 10)]
+  const played = engine.playCard(s, 'player1', 0)
+  const id = played.players[0].field[0].instanceId
+  const used = engine.activateAbility(played, id, 'skill')
+  assert.equal(used.players[0].amulets[0].turnsRemaining, 2)
+  const firstEnd = engine.endTurn(used)
+  assert.equal(firstEnd.players[0].hand.length, 2)
+  assert.equal(firstEnd.players[0].crests.length, 0)
+  assert.deepEqual(firstEnd.players[0].graveyard, [])
+  const expired = engine.endTurn(nextOwnTurn(firstEnd))
+  for (const {instanceId} of enemies) assert.equal(getFollower(expired, instanceId, 1).health, 8)
+  assert.deepEqual(expired.players[0].graveyard, ['token-archon-stone-stele'])
+})
+
+test('Raiden spell does not damage the enemy leader when its target survives', () => {
+  const s = game('token-musou-no-hitotachi')
+  const target = follower(s, 1, 'C001', 6)
+  const cast = engine.playCard(s, 'player1', 0, target.instanceId)
+  assert.equal(getFollower(cast, target.instanceId, 1).health, 1)
+  assert.equal(cast.players[1].leaderHealth, 20)
+})
+
+test('Furina companion attacks use Hydro and Chevalmarin can attack exactly twice on summon turn', () => {
+  const s = engine.playCard(game('C129'), 'player1', 0)
+  const furina = s.players[0].field[0]
+  const originalRandom = Math.random
+  try {
+    for (const [random, token] of [[0.5, 'token-furina-chevalmarin'], [0.99, 'token-furina-crabaletta']]) {
+      Math.random = () => random
+      const summoned = engine.activateAbility(s, furina.instanceId, 'skill', 'mode:ousia')
+      const pet = summoned.players[0].field.find(f => f.cardId === token)
+      const cheval = token.endsWith('chevalmarin')
+      const ready = cheval ? summoned : nextOwnTurn(summoned)
+      if (!cheval) assert.equal(engine.attackLeader(summoned, pet.instanceId), summoned)
+      const attacked = engine.attackLeader(ready, pet.instanceId)
+      assert.ok(hasAura(attacked.players[1].leaderAura, 'hydro'))
+      if (cheval) {
+        const twice = engine.attackLeader(attacked, pet.instanceId)
+        assert.equal(twice.players[1].leaderHealth, 18)
+        assert.equal(engine.attackLeader(twice, pet.instanceId), twice)
+      }
+    }
+  } finally { Math.random = originalRandom }
+})
+
+test('Furina Pneuma heals allies and leader; Carnival buffs allies when leader heals', () => {
+  const s = game('C129')
+  const furina = follower(s, 0, 'C129', 3)
+  const ally = follower(s, 0, 'C001', 5)
+  ally.health = 4
+  s.players[0].energy = 3
+  s.players[0].leaderHealth = 19
+  const carnival = engine.activateAbility(s, furina.instanceId, 'burst')
+  const salon = engine.activateAbility(carnival, furina.instanceId, 'skill', 'mode:pneuma')
+  const ended = engine.endTurn(salon)
+  assert.equal(ended.players[0].leaderHealth, 20)
+  assert.equal(getFollower(ended, ally.instanceId).health, 5)
+  assert.equal(getFollower(ended, ally.instanceId).attack, ally.attack + 1)
+})
+
+test('Zhongli petrification blocks attacks, not abilities, for only the next enemy turn', () => {
+  const s = game('C126')
+  const zhongli = follower(s, 0, 'C126')
+  const enemy = follower(s, 1, 'C125', 8)
+  s.players[0].energy = 4
+  s.players[1].maxPp = 9
+  const burst = engine.activateAbility(s, zhongli.instanceId, 'burst')
+  assert.equal(getFollower(burst, enemy.instanceId, 1).health, 5)
+  const next = engine.endTurn(burst)
+  assert.equal(engine.attackLeader(next, enemy.instanceId), next)
+  assert.equal(engine.canUseAbility(next, enemy.instanceId, 'skill'), true)
+  const later = nextOwnTurn(next)
+  assert.ok(engine.attackLeader(later, enemy.instanceId).players[0].leaderHealth < 20)
+})
+
+test('Nahida domain applies Pyro damage, Hydro duration and Electro trigger count', () => {
+  const s = game('C128')
+  const nahida = follower(s, 0, 'C128')
+  const enemy = follower(s, 1, 'C001', 15)
+  s.players[0].deck = ['C017', 'C035', 'C057']
+  assert.deepEqual(s.players[0].deck.map(id => engine.getCard(id).element), ['pyro', 'hydro', 'electro'])
+  s.players[0].energy = 3
+  const skill = engine.activateAbility(s, nahida.instanceId, 'skill')
+  const burst = engine.activateAbility(skill, nahida.instanceId, 'burst')
+  assert.deepEqual(burst.players[0].crests.map(c => c.turnsRemaining), [3, 3])
+  let reacted = burst
+  for (let i = 0; i < 3; i++) reacted = resolveReactionConsequence(reacted, 1, enemy.instanceId, 'melt', undefined, 0)
+  assert.equal(getFollower(reacted, enemy.instanceId, 1).health, 10)
+})
+
+test('Furina Last Word resummons once with the God trait removed', () => {
+  const s = game('C129')
+  const furina = follower(s, 0, 'C129', 3)
+  const enemy = follower(s, 1, 'C001', 10)
+  enemy.attack = 3
+  const battle = engine.attackFollower(s, furina.instanceId, enemy.instanceId)
+  const revived = battle.players[0].field.find(f => f.cardId === 'C129')
+  assert.notEqual(revived.instanceId, furina.instanceId)
+  assert.ok(revived.keywords.includes('no_god_trait'))
+  const enemyTurn = engine.endTurn(battle)
+  const again = engine.attackFollower(enemyTurn, enemy.instanceId, revived.instanceId)
+  assert.equal(again.players[0].field.some(f => f.cardId === 'C129'), false)
+})

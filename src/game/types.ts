@@ -181,6 +181,8 @@ export interface Player {
   hand: string[]
   field: Follower[]
   graveyard: string[]
+  /** Followers destroyed during this match, independent of graveyard costs and discards. */
+  destroyedFollowerCardIds?: string[]
 }
 
 export type GamePhase =

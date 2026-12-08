@@ -71,7 +71,7 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string, ta
     return result
   }
   if (cardId === 'C130') {
-    const eligible = state.players[index].graveyard.filter(id =>
+    const eligible = (state.players[index].destroyedFollowerCardIds ?? []).filter(id =>
       getCard(id)?.type === 'follower' && getCard(id)?.region?.includes('ナタ'))
     if (!eligible.length || state.players[index].field.length + (state.players[index].amulets?.length ?? 0) >= 5) return state
     const revivedId = eligible[Math.floor(Math.random() * eligible.length)]
@@ -120,7 +120,8 @@ export function archonSkill(
     const buffed = update(state, index, owner => ({ ...owner,
       field: owner.field.map(f => f.instanceId !== followerId ? f : ({
         ...f, attack: f.attack + 2,
-        keywords: [...f.keywords, 'rush', 'rush_only', 'normal_attack_pyro', 'archon-mavuika-skill'],
+        keywords: [...f.keywords, 'rush', ...(!f.canAttack ? ['rush_only'] : []),
+          'normal_attack_pyro', 'archon-mavuika-skill'],
         canAttack: true,
       })),
     }))
@@ -199,7 +200,7 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
       }))
     }
   }
-  // Geo stele acts as a 3-turn countdown Geo construct.
+  // Stone Stele damages all opposing followers while its countdown is active.
   for (const steleId of (state.players[index].amulets ?? []).filter(a =>
     a.cardId === 'token-archon-stone-stele').map(a => a.instanceId)) {
     if (result.winnerId !== null) break
@@ -228,9 +229,9 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
   }
   // Ushers attack once at their owner's turn end.
   for (const tokenId of (state.players[index].field ?? []).filter(f =>
-    f.cardId === 'token-furina-ushe' && f.health > 0).map(f => f.instanceId)) {
+    f.cardId === 'token-furina-ushe' && f.health > 0 && !f.keywords.includes('silenced')).map(f => f.instanceId)) {
     if (result.winnerId !== null) break
-    if (!result.players[index].field.some(f => f.instanceId === tokenId && f.health > 0)) continue
+    if (!result.players[index].field.some(f => f.instanceId === tokenId && f.health > 0 && !f.keywords.includes('silenced'))) continue
     const foes = result.players[1-index].field.filter(f => f.health > 0)
     if (!foes.length) continue
     const chosen = foes[Math.floor(Math.random()*foes.length)]
@@ -274,7 +275,7 @@ export function archonAttack(
       result = deaths(resolveLeaderElementalHit(result, 1 - index, 1, 'electro', index))
     }
   }
-  if (attacking.keywords.includes('archon-raiden-energy') && result.winnerId === null) {
+  if (!attacking.keywords.includes('silenced') && attacking.keywords.includes('archon-raiden-energy') && result.winnerId === null) {
     result = update(result, index, player => ({ ...player, energy: Math.min(5, player.energy + 2) }))
   }
   return result
@@ -288,7 +289,7 @@ export function resetArchonTurnBuffs(state: GameState, ownerId: string): GameSta
   return update(state, index, p => ({
     ...p, field: p.field.map(f => {
       if (f.cardId === 'C127' && f.keywords.includes('archon-raiden-energy')) {
-        return { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy' && k !== 'normal_attack_electro') }
+        return { ...f, keywords: f.keywords.filter(k => k !== 'archon-raiden-energy') }
       }
       if (f.cardId === 'C130' && f.keywords.some(k => k.startsWith('archon-mavuika-'))) {
         const burst = f.keywords.includes('archon-mavuika-burst')

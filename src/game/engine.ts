@@ -258,14 +258,14 @@ function resolveDeaths(state: GameState): GameState {
 
     const players = result.players.map(player => {
       const dead = player.field.filter(f => f.health <= 0)
+      if (dead.length === 0) return player
+      const cardIds = dead.map(f => f.cardId)
 
       return {
         ...player,
         field: player.field.filter(f => f.health > 0),
-        graveyard: [
-          ...player.graveyard,
-          ...dead.map(f => f.cardId),
-        ],
+        graveyard: [...player.graveyard, ...cardIds],
+        destroyedFollowerCardIds: [...(player.destroyedFollowerCardIds ?? []), ...cardIds],
       }
     }) as [Player, Player]
 
@@ -788,8 +788,9 @@ export function attackFollower(
         : f),
     })) as [Player, Player],
   }
-  const swept = attacker.keywords.includes('silenced') ? declared : raincutterAttackFollower(
-    dendroLegendaryAttack(geoSweepAttack(archonAttack(declared, owner.id, attackerId, targetId, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
+  const archonTriggered = archonAttack(declared, owner.id, attackerId, targetId, resolveDeaths)
+  const swept = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackFollower(
+    dendroLegendaryAttack(geoSweepAttack(archonTriggered, owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
     owner.id, attackerId, targetId, resolveDeaths)
   if (swept.winnerId !== null || !swept.players[index].field.some(f => f.instanceId === attackerId && f.health > 0)) return swept
   // Attack declaration consumes the attack even if its triggered AoE destroys the target.
@@ -911,7 +912,8 @@ export function attackLeader(
         : f),
     })) as [Player, Player],
   }
-  const triggered = attacker.keywords.includes('silenced') ? declared : raincutterAttackLeader(dendroLegendaryAttack(archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths), owner.id, attackerId, resolveDeaths), owner.id, attackerId)
+  const archonTriggered = archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths)
+  const triggered = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackLeader(dendroLegendaryAttack(archonTriggered, owner.id, attackerId, resolveDeaths), owner.id, attackerId)
   if (triggered.winnerId !== null || !triggered.players[index].field.some(f=>f.instanceId===attackerId&&f.health>0)) return triggered
   let buffed = attacker.keywords.includes('silenced') ? triggered : dendroAttack(geoAttack(
     advancedAnemoAttack(
