@@ -1,17 +1,11 @@
 import { useState } from 'react'
 import type { CrestState, ElementType } from '../game/types'
-import { getCard } from '../data/cardRegistry'
+import { getCrestDisplay } from '../data/crestDisplay'
 import { getCardArtwork } from '../data/cardArtwork'
 import { ElementIcon } from './ElementIcon'
 import './CrestIcons.css'
 
 type Props = { crests?: CrestState[]; ownerName: string; placement?: 'above' | 'below' }
-
-const customTitles: Record<string, string> = {
-  C034: '公演、開始♪',
-  C053: '降衆天華',
-  C099: '晴天を衝く霰弾の名射手',
-}
 
 const crestSymbols: Record<string, string> = {
   C010: '✦',
@@ -33,22 +27,13 @@ function CrestEmblem({ id, element }: { id: string; element: ElementType }) {
   </span>
 }
 
-/** Show only the section describing the crest, rather than the card's entire ability text. */
-function getCrestEffect(description?: string): string {
-  if (!description) return 'クレストの効果説明がありません。'
-  const marker = '【クレスト】'
-  const index = description.indexOf(marker)
-  return index < 0 ? 'クレストの効果説明がありません。' : description.slice(index).trim().replace(/\\n/g, '\n')
-}
-
 /** All crests are public game state; the same compact tray appears on both sides. */
 export function CrestIcons({ crests = [], ownerName, placement = 'below' }: Props) {
   const [selected, setSelected] = useState<string | null>(null)
   const [hovered, setHovered] = useState<string | null>(null)
   const entries = crests.map((crest, index) => {
-    const card = getCard(crest.id)
-    const name = customTitles[crest.id] ?? card?.name ?? crest.id
-    return { crest, index, card, name, key: `${crest.id}-${index}` }
+    const display = getCrestDisplay(crest.id)
+    return { crest, ...display, key: `${crest.id}-${index}` }
   })
   const active = entries.find(entry => entry.key === (hovered ?? selected))
 
@@ -59,7 +44,7 @@ export function CrestIcons({ crests = [], ownerName, placement = 'below' }: Prop
         const entry = entries[index]
         if (!entry) return <span key={`empty-${index}`}
           className="crest-empty-slot" aria-label={`空きクレスト枠 ${index + 1}`} />
-        const { crest, card, name, key } = entry
+        const { crest, sourceId, element, name, key } = entry
         const tooltip = crest.turnsRemaining < 0 ? `${name}：期限なし` : `${name}：残り${crest.turnsRemaining}ターン`
         return <button
           type="button"
@@ -73,7 +58,7 @@ export function CrestIcons({ crests = [], ownerName, placement = 'below' }: Prop
           aria-expanded={active?.key === key}
           onClick={() => setSelected(current => current === key ? null : key)}
         >
-          <CrestEmblem id={crest.id} element={card?.element ?? 'none'} />
+          <CrestEmblem id={sourceId} element={element} />
           <span className="crest-turn-count" aria-hidden="true">{crest.turnsRemaining < 0 ? '∞' : crest.turnsRemaining}</span>
         </button>
       })}
@@ -81,7 +66,7 @@ export function CrestIcons({ crests = [], ownerName, placement = 'below' }: Prop
     {active && <div className="crest-detail" role="status">
       <span className="crest-detail-name">{active.name}</span>
       <span className="crest-detail-turns">{active.crest.turnsRemaining < 0 ? '期限なし' : `残り${active.crest.turnsRemaining}ターン`}</span>
-      <p>{getCrestEffect(active.card?.description)}</p>
+      <p>{active.effect}</p>
       {active.crest.id === 'C010' && <div className="crest-used-elements">
         発動済み：{active.crest.usedElements.length
           ? active.crest.usedElements.map((element, i) =>
