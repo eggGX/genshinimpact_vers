@@ -1,4 +1,4 @@
-import type { GameState, Player } from './types'
+import type { GameState, HandAdditionCue, Player } from './types'
 import { getCard } from '../data/cardRegistry'
 
 export interface PresentationFrame {
@@ -8,6 +8,7 @@ export interface PresentationFrame {
   effectTarget?: string
   /** Source of a confirmed automatic ability activation (presentation only). */
   triggerSourceId?: string
+  handAddition?: HandAdditionCue
 }
 
 /** A trace is opt-in. The engine remains synchronous, deterministic for any fixed RNG. */
@@ -23,13 +24,13 @@ export function withoutPresentation(state: GameState): GameState {
 }
 
 /** Store immutable snapshots *after* each individual resolution, not just the final board. */
-export function captureFrame(state: GameState, label: string, effectTarget?: string, triggerSourceId?: string): GameState {
+export function captureFrame(state: GameState, label: string, effectTarget?: string, triggerSourceId?: string, handAddition?: HandAdditionCue): GameState {
   if (!state.presentationFrames) return state
   const snapshot = withoutPresentation(state)
   const players = structuredClone(snapshot.players) as [Player, Player]
   return {
     ...state,
-    presentationFrames: [...state.presentationFrames, { label, state: { ...snapshot, players }, ...(effectTarget ? { effectTarget } : {}), ...(triggerSourceId ? { triggerSourceId } : {}) }],
+    presentationFrames: [...state.presentationFrames, { label, state: { ...snapshot, players }, ...(effectTarget ? { effectTarget } : {}), ...(triggerSourceId ? { triggerSourceId } : {}), ...(handAddition ? { handAddition } : {}) }],
   }
 }
 
@@ -160,7 +161,7 @@ export function compactPresentationFrames(
     // An elemental reaction can be visually meaningful even when its damage
     // was recorded in an earlier frame or it only changes a transient effect.
     // Keep actual reaction cues so the renderer can play them in order.
-    if (changes.length > 0 || frame.label.includes('元素反応：')) {
+    if (changes.length > 0 || frame.handAddition || frame.label.includes('元素反応：')) {
       result.push({ ...frame, label: changes.length > 0
         ? `${frame.label}：${changes.join(' ／ ')}` : frame.label })
     }

@@ -1,3 +1,4 @@
+import { addCardsToHand } from './handAddition'
 import { grantUniqueCrest } from './crestUtils'
 import { captureFrame } from './presentation'
 import type { GameState, Player } from './types'
@@ -187,11 +188,7 @@ export function geoSpell(
 ): GameState {
   if (state.winnerId !== null) return state
   if (cardId === 'C122') {
-    return update(state, ownerId, player => ({
-      ...player,
-      hand: [...player.hand,
-        ...Array(Math.min(2, Math.max(0, 9 - player.hand.length))).fill('token-mora')],
-    }))
+    return addCardsToHand(state, ownerId, ['token-mora', 'token-mora'], '黄金屋：手札に追加')
   }
   if (cardId === 'token-mora') {
     // Added usable PP is not a change to max PP. The rules permit PP above 10.

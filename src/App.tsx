@@ -83,6 +83,7 @@ function historyDestroyedCards(event: BattleHistoryEvent): HistoryCardEntry[] {
 type DrawFlight = {
   beforeHand: string[]
   beforeDeckSize: number
+  addedSlot?: number
   id: number
   cardId?: string
   isSelf: boolean
@@ -318,6 +319,9 @@ function App({ online }: { online?: {
   const pendingTurnDrawFlights = useRef<Array<{ flights: DrawFlight[]; isSelf: boolean; turnKey: string }>>([])
   const previousDrawState = useRef<Array<{id:string; deckSize:number; hand:string[]; phase:GameState['phase']} > | null>(null)
   const animatedDrawTransitions = useRef<Set<string>>(new Set())
+  const presentedHandAdditions = useRef(new WeakSet<PresentationFrame>())
+  const activeHandFrame = playback?.frames[playback.index]
+
 
   const [playbackDelay, setPlaybackDelay] = useState<450 | 900 | 1500>(900)
   const playbackLock = useRef(false)
@@ -347,6 +351,7 @@ function App({ online }: { online?: {
     // Pause on the first frame of the next turn. All previous turn-end and
     // Last Word frames have already played; now finish the banner, then draw.
     const currentFrame = playback.frames[playback.index]
+    if (drawFlights.some(flight => flight.addedSlot !== undefined)) return
     const priorFrame = playback.frames[playback.index - 1]
     const atTurnBoundary = Boolean(priorFrame &&
       (currentFrame.state.turn !== priorFrame.state.turn ||
@@ -368,6 +373,7 @@ function App({ online }: { online?: {
                 label: frame.label,
                 state: projectOnlineSnapshot(frame.state, online.match.seat),
                 ...(frame.triggerSourceId ? { triggerSourceId: frame.triggerSourceId } : {}),
+                ...(frame.handAddition ? { handAddition: frame.handAddition } : {}),
               })),
               index: 0,
               ...((nextEvent.playedCardId || nextEvent.abilityCardId) ? { playedCard: {
@@ -383,7 +389,7 @@ function App({ online }: { online?: {
         }
         return { ...previous, index: previous.index + 1 }
       })
-    }, online ? Math.min(playbackDelay, 300) : playbackDelay)
+    }, currentFrame.handAddition ? 0 : online ? Math.min(playbackDelay, 300) : playbackDelay)
     return () => window.clearTimeout(timer)
   }, [playback, playbackDelay, online?.match.seat, turnAnnouncement?.id, drawFlights.length])
 
@@ -549,9 +555,48 @@ function App({ online }: { online?: {
       const ids = new Set(flights.map(flight => flight.id))
       setDrawFlights(current => current.filter(flight => !ids.has(flight.id)))
       drawFlightTimers.current = drawFlightTimers.current.filter(item => item !== timer)
-    }, (isSelf ? 1700 : 810) + Math.max(0, flights.length - 1) * (isSelf ? 220 : 115))
+    }, (flights[0].addedSlot !== undefined ? (isSelf ? 1160 : 655) : (isSelf ? 1700 : 810)) + flights[flights.length - 1].delay)
     drawFlightTimers.current.push(timer)
   }
+
+  // A generated card flies from its resolving effect, never from the deck.
+  // Run at the actual playback frame (also for queued friend-room actions).
+  useLayoutEffect(() => {
+    const cue = activeHandFrame?.handAddition
+    if (!cue || !activeHandFrame || presentedHandAdditions.current.has(activeHandFrame)) return
+    presentedHandAdditions.current.add(activeHandFrame)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const owner = activeHandFrame.state.players.find(player => player.id === cue.ownerId)
+    if (!owner) return
+    const isSelf = cue.ownerId === activeHandFrame.state.players[online?.match.seat ?? 0].id
+    const board = battleScreenRef.current
+    const hand = board?.querySelector<HTMLElement>(isSelf ? '.hand-cards' : '.battle-opponent-hand')
+    if (!hand) return
+    const from = cue.sourceId
+      ? board?.querySelector<HTMLElement>(`[data-pixi-id="${CSS.escape(cue.sourceId)}"]`)?.getBoundingClientRect()
+      : undefined
+    const to = hand.getBoundingClientRect()
+    const x = from ? from.left + from.width / 2 : window.innerWidth * .5
+    const y = from ? from.top + from.height / 2 : window.innerHeight * .48
+    startDrawFlights(Array.from({ length: cue.count }, (_, i) => {
+      const addedSlot = cue.firstSlot + i
+      const slot = hand.children[addedSlot]?.getBoundingClientRect()
+      const spacing = (i - (cue.count - 1) / 2) * Math.min(158, window.innerWidth / 3)
+      return {
+        id: ++drawFlightSerial.current,
+        beforeHand: [],
+        beforeDeckSize: owner.deck.length,
+        addedSlot,
+        cardId: isSelf ? owner.hand[addedSlot] : undefined,
+        isSelf, x, y,
+        dx: (slot?.width ? slot.left + slot.width / 2 : to.left + to.width * .7) - x,
+        dy: (slot?.height ? slot.top + slot.height / 2 : to.top + to.height * .42) - y,
+        midX: window.innerWidth * .5 - x + spacing,
+        midY: window.innerHeight * .47 - y,
+        delay: i * (isSelf ? 135 : 90),
+      }
+    }), isSelf)
+  }, [activeHandFrame, online?.match.seat])
 
   // A normal start-of-turn draw waits until the visible turn banner is gone.
   // Other effect-driven draws retain their existing timing.
@@ -688,6 +733,7 @@ function App({ online }: { online?: {
         label: frame.label,
         state: projectOnlineSnapshot(frame.state, online.match.seat),
         ...(frame.triggerSourceId ? { triggerSourceId: frame.triggerSourceId } : {}),
+        ...(frame.handAddition ? { handAddition: frame.handAddition } : {}),
       })),
       index: 0,
       ...((first.playedCardId || first.abilityCardId) ? { playedCard: {
@@ -962,7 +1008,7 @@ function App({ online }: { online?: {
   ]
   const hiddenDrawSlots = (player: Player): Set<number> => {
     const isSelf = player.id === (online ? game.players[online.match.seat].id : 'player1')
-    const flights = heldDrawFlights.filter(flight=>flight.isSelf===isSelf)
+    const flights = heldDrawFlights.filter(flight=>flight.isSelf===isSelf && flight.addedSlot === undefined)
     const first = flights[0]
     if (first) return unrevealedDrawPositions(
       player.hand,player.deck.length,first.beforeHand,first.beforeDeckSize,flights.length)
@@ -974,8 +1020,22 @@ function App({ online }: { online?: {
       player.hand,player.deck.length,before.hand,before.deckSize,
       before.deckSize-committed.deck.length)
   }
-  const hiddenOwnDraws = hiddenDrawSlots(currentPlayer)
-  const hiddenOpponentDraws = hiddenDrawSlots(opponent)
+  const heldHandSlots = (player: Player) => {
+    const slots = hiddenDrawSlots(player)
+    const isSelf = player.id === currentPlayer.id
+    const incoming = activeHandFrame?.handAddition
+    if (incoming?.ownerId === player.id && activeHandFrame &&
+        !presentedHandAdditions.current.has(activeHandFrame) &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let i = 0; i < incoming.count; i++) slots.add(incoming.firstSlot + i)
+    }
+    for (const flight of drawFlights) {
+      if (flight.isSelf === isSelf && flight.addedSlot !== undefined) slots.add(flight.addedSlot)
+    }
+    return slots
+  }
+  const hiddenOwnDraws = heldHandSlots(currentPlayer)
+  const hiddenOpponentDraws = heldHandSlots(opponent)
 
   const inspectFollower = inspectedCard?.kind === 'follower'
     ? shownGame.players.flatMap(p => p.field).find(f => f.instanceId === inspectedCard.instanceId)
@@ -1852,6 +1912,7 @@ function App({ online }: { online?: {
         label:frame.label,
         state:projectOnlineSnapshot(frame.state,online.match.seat),
         ...(frame.triggerSourceId ? {triggerSourceId:frame.triggerSourceId} : {}),
+        ...(frame.handAddition ? {handAddition:frame.handAddition} : {}),
       }))
       const first=frames[0]?.state??game
       const last=frames[frames.length-1]?.state??first
@@ -2005,7 +2066,8 @@ function App({ online }: { online?: {
       </div>}
       {drawFlights.length>0&&<div className="battle-draw-layer" aria-hidden="true">
         {drawFlights.map(flight=><div key={flight.id}
-          className={flight.isSelf?'battle-draw-flight':'battle-draw-flight battle-draw-flight--opponent'}
+          className={['battle-draw-flight', !flight.isSelf && 'battle-draw-flight--opponent',
+            flight.addedSlot !== undefined && 'battle-draw-flight--addition'].filter(Boolean).join(' ')}
           style={{
             left:flight.x,top:flight.y,
             '--draw-dx':`${flight.dx}px`,
@@ -2021,6 +2083,7 @@ function App({ online }: { online?: {
               <div className="battle-draw-card-name">{getCard(flight.cardId)?.name}</div>
             </div>}
           </div>
+          {flight.isSelf && flight.addedSlot !== undefined && <span className="battle-hand-add-label">手札に追加</span>}
         </div>)}
       </div>}
       <div className="battle-opponent-hand" aria-label={`相手の手札 ${opponent.hand.length}枚`}>

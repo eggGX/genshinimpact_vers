@@ -62,3 +62,50 @@ test('a targeted card play reveals only the card actually played', () => {
   assert.equal(event.playedCardId, 'C042')
   assert.notEqual(event.playedCardId, 'C001')
 })
+
+test('Raiden appears first, then creates a private-hand card without consuming the deck', () => {
+  const state = started()
+  state.players[0].hand = ['C127', 'token-musou-no-hitotachi', 'C001']
+  const {next, event} = recordOnlineAction(state, {type:'play',handIndex:0}, 7)
+  const source = next.players[0].field.find(f => f.cardId === 'C127')
+  const additions = event.frames.filter(frame => frame.handAddition)
+  assert.equal(additions.length, 1)
+  const added = additions[0]
+  assert.deepEqual(added.handAddition, { ownerId:'player1', firstSlot:2, count:1, sourceId:source.instanceId })
+  assert.ok(!JSON.stringify(added.handAddition).includes('token-musou-no-hitotachi'))
+  assert.deepEqual(event.frames[event.frames.indexOf(added) - 1].state.players[0].hand,
+    ['token-musou-no-hitotachi','C001'])
+  assert.deepEqual(added.state.players[0].hand,
+    ['token-musou-no-hitotachi','C001','token-musou-no-hitotachi'])
+  assert.deepEqual(next.players[0].deck, state.players[0].deck)
+  assert.equal(event.playedCardId, 'C127')
+})
+
+test('two generated copies stay grouped and only available hand slots animate', () => {
+  for (const filled of [5, 8]) {
+    const state = started()
+    state.players[0].hand = ['C122',...Array(filled).fill('C001')]
+    const {next,event} = recordOnlineAction(state,{type:'play',handIndex:0},8)
+    const addition = event.frames.find(frame => frame.handAddition)?.handAddition
+    const count = Math.min(9 - filled,2)
+    assert.deepEqual(addition,{ownerId:'player1',firstSlot:filled,count})
+    assert.deepEqual(next.players[0].hand.slice(filled), Array(count).fill('token-mora'))
+  }
+})
+
+test('hand addition on a full hand does not produce a visual cue', async () => {
+  const { addCardsToHand } = await vite.ssrLoadModule('/src/game/handAddition.ts')
+  const state = { ...started(), presentationFrames: [] }
+  state.players[0].hand = Array(9).fill('C001')
+  assert.equal(addCardsToHand(state,'player1',['token-musou-no-hitotachi'],'ラストワード'),state)
+})
+
+test('local play records card-copy cues even when total hand count stays the same', async () => {
+  const { beginPresentation, compactPresentationFrames } = await vite.ssrLoadModule('/src/game/presentation.ts')
+  const state = started()
+  state.players[0].hand = ['C123', 'C001']
+  const next = engine.playCard(beginPresentation(state), 'player1', 0, 'hand:1')
+  assert.deepEqual(next.players[0].hand, ['C001','C001'])
+  assert.deepEqual(compactPresentationFrames(state, next.presentationFrames)[0].handAddition,
+    {ownerId:'player1',firstSlot:1,count:1})
+})

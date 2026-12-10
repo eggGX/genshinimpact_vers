@@ -1,3 +1,4 @@
+import { addCardsToHand } from './handAddition'
 import type { ElementType, Follower, GameState, Player } from './types'
 import { resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
 import { addLeaderShield, healLeader } from './leaderShield'
@@ -52,7 +53,7 @@ function hitAll(state: GameState, ownerIndex: number, damage: number,
 }
 
 /** Only Archons with implemented ability handlers are activated here. */
-export function archonPlay(state: GameState, ownerId: string, cardId: string, targetId?: string): GameState {
+export function archonPlay(state: GameState, ownerId: string, cardId: string, targetId?: string, sourceId?: string): GameState {
   const index = state.players.findIndex(player => player.id === ownerId)
   if (index < 0 || state.winnerId !== null) return state
   if (cardId === 'C126') return addCrest(state, index, 'archon-zhongli', -1)
@@ -80,10 +81,8 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string, ta
     }))
   }
   if (cardId === 'C127') {
-    return update(state, index, player => ({
-      ...player, hand: player.hand.length >= 9
-        ? player.hand : [...player.hand, 'token-musou-no-hitotachi'],
-    }))
+    return addCardsToHand(state, ownerId, ['token-musou-no-hitotachi'],
+      '雷神・雷電将軍：ファンファーレ', sourceId)
   }
   return state
 }

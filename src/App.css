@@ -3036,3 +3036,34 @@
 .game--battle:has(> .pixi-battle-overlay--ready) .follower-wrapper.field-entering[data-pixi-summon-key]::after {
   display:none;
 }
+
+/* Created/copied cards form in the battlefield, then settle into the hand. */
+.game--battle-fit .battle-draw-flight--addition {
+  animation: battle-hand-add-travel 1.09s ease-out forwards;
+}
+.game--battle-fit .battle-draw-flight--addition .battle-draw-card {
+  border-color:#e7b7ff;
+  box-shadow:0 0 19px #b669ffb0, 0 0 5px #e4afff;
+}
+.game--battle-fit .battle-draw-flight--addition.battle-draw-flight--opponent {
+  animation: battle-draw-opponent-travel .59s ease-out forwards;
+}
+@keyframes battle-hand-add-travel {
+  0% {opacity:0;transform:translate3d(0,0,0) scale(.52);}
+  28%,67% {opacity:1;transform:translate3d(var(--draw-mid-x),var(--draw-mid-y),0) scale(1.88);}
+  92% {opacity:1;}
+  100% {opacity:0;transform:translate3d(var(--draw-dx),var(--draw-dy),0) scale(.68);}
+}
+.battle-hand-add-label {
+  position:absolute;
+  bottom:calc(100% + 4px);
+  left:50%;
+  transform:translateX(-50%);
+  border:1px solid #e7b7ff;
+  border-radius:6px;
+  padding:1px 5px;
+  background:#2d1e42;
+  color:#fff;
+  font:700 8px/1.5 'Noto Sans JP',sans-serif;
+  white-space:nowrap;
+}

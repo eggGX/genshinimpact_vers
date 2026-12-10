@@ -191,11 +191,20 @@ export type GamePhase =
   | 'main'
   | 'end'
 
+/** Public hand slot positions only; private card IDs stay in the owner's hand. */
+export interface HandAdditionCue {
+  ownerId: string
+  firstSlot: number
+  count: number
+  sourceId?: string
+}
+
 export interface GameState {
   /** Optional intermediate snapshots for UI playback; never part of saved game rules. */
   presentationFrames?: Array<{
     label: string
     state: Omit<GameState, 'presentationFrames'>
+    handAddition?: HandAdditionCue
   }>
   turn: number
   currentPlayerId: string

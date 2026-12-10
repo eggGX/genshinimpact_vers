@@ -555,7 +555,8 @@ export function playCard(
     result = geoPlay(result, playerId, card.id)
     result = dendroPlay(result, playerId, card.id)
     result = dendroGoldPlay(result, playerId, card.id)
-    result = archonPlay(result, playerId, card.id, targetId)
+    if (card.id === 'C127') result = captureFrame(result, '雷神・雷電将軍：登場')
+    result = archonPlay(result, playerId, card.id, targetId, follower.instanceId)
   }
   return resolveDeaths(result)
 }

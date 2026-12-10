@@ -1,12 +1,13 @@
 import { getCard } from '../../src/data/cardRegistry.ts'
 import { beginPresentation, captureFrame, compactPresentationFrames, withoutPresentation } from '../../src/game/presentation.ts'
-import type { GameState } from '../../src/game/types.ts'
+import type { GameState, HandAdditionCue } from '../../src/game/types.ts'
 import { applyOnlineAction, type OnlineAction } from './matchActions.ts'
 
 export interface RecordedOnlineFrame {
   label: string
   state: GameState
   triggerSourceId?: string
+  handAddition?: HandAdditionCue
 }
 export interface RecordedOnlineEvent {
   revision: number
@@ -57,12 +58,16 @@ export function recordOnlineAction(state: GameState, action: OnlineAction, revis
   const next = withoutPresentation(traced)
   const captured = captureFrame(traced, title)
   const compact = compactPresentationFrames(state, captured.presentationFrames ?? [])
-  // Trim snapshots before storing them in Firestore. Each snapshot contains
-  // both players' field, hand and deck, so keeping 12 per action makes every
-  // transaction and polling response increasingly expensive. Preserve the
-  // final authoritative state and sample at most four visual effect frames.
-  const selected = compact.length <= 4 ? compact :
-    Array.from({length:4},(_,i)=>compact[Math.round(i * (compact.length - 1)/3)])
+  // Bound online history size. Preserve the final board and prioritize hand
+  // additions over ordinary intermediate frames when choosing the other three.
+  const keep = new Set<number>([compact.length - 1])
+  for (let i = 0; keep.size < 4 && i < compact.length; i++) {
+    if (compact[i].handAddition) keep.add(i)
+  }
+  for (let i = 0; keep.size < 4 && i < 4; i++) {
+    keep.add(Math.round(i * (compact.length - 1) / 3))
+  }
+  const selected = compact.length <= 4 ? compact : compact.filter((_, index) => keep.has(index))
   return {
     next,
     event: {
@@ -74,7 +79,8 @@ export function recordOnlineAction(state: GameState, action: OnlineAction, revis
       frames: [
         { label: `${title}：効果を解決中`, state: withoutPresentation(state) },
         ...selected.map(frame => ({label:frame.label,state:frame.state,
-          ...(frame.triggerSourceId ? {triggerSourceId:frame.triggerSourceId} : {})})),
+          ...(frame.triggerSourceId ? {triggerSourceId:frame.triggerSourceId} : {}),
+          ...(frame.handAddition ? {handAddition:frame.handAddition} : {})})),
       ],
     },
   }

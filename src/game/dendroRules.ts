@@ -1,3 +1,4 @@
+import { addCardsToHand } from './handAddition'
 import { captureFrame } from './presentation'
 import type { Follower, GameState, Player } from './types'
 import { getCard } from '../data/cardRegistry'
@@ -19,10 +20,7 @@ function edit(state: GameState, ownerId: string, change: (p: Player) => Player):
 export function dendroSpell(state: GameState, ownerId: string, cardId: string, copiedCardId?: string): GameState {
   if (state.winnerId !== null) return state
   if (cardId === 'C123' && copiedCardId) {
-    return edit(state, ownerId, player => ({
-      ...player,
-      hand: player.hand.length < 9 ? [...player.hand, copiedCardId] : player.hand,
-    }))
+    return addCardsToHand(state, ownerId, [copiedCardId], '夢境の力：手札に追加')
   }
   if (cardId !== 'C102') return state
   const ownerIndex = state.players.findIndex(p => p.id === ownerId)

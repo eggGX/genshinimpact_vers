@@ -1,3 +1,4 @@
+import type { HandAdditionCue } from '../game/types'
 import { getFriendMatchIdToken } from './firebaseRooms'
 import type { OnlineAction } from '../../server/src/matchActions'
 import type { ElementalAura, Shield } from '../game/types'
@@ -55,7 +56,7 @@ export interface OnlinePresentationEvent {
   playedCardId?: string
   abilityCardId?: string
   abilityKind?: 'skill' | 'burst'
-  frames: Array<{ label: string; state: OnlinePresentationSnapshot; triggerSourceId?: string }>
+  frames: Array<{ label: string; state: OnlinePresentationSnapshot; triggerSourceId?: string; handAddition?: HandAdditionCue }>
 }
 export interface OnlineMatchView {
   revision: number

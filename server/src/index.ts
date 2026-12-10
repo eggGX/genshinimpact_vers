@@ -118,6 +118,7 @@ function projectState(stored: Stored, seat: 0 | 1) {
       frames: event.frames.map(frame => ({
         label: frame.label,
         ...(frame.triggerSourceId ? {triggerSourceId:frame.triggerSourceId} : {}),
+        ...(frame.handAddition ? {handAddition:frame.handAddition} : {}),
         state: projectFrameState(frame.state, seat),
       })),
     })),
