@@ -20,6 +20,18 @@ export const cardArtwork: Readonly<Partial<Record<string, string>>> = {
   'C123': '/card-art/C123.webp', // 夢境の力
   'token-mora': '/card-art/token-mora.webp', // モラ
   'C124': '/card-art/C124.webp', // ズバイルシアターの踊り子・ニィロウ
+  'C125': '/card-art/C125.webp', // 風神・ウェンティ
+  'C126': '/card-art/C126.webp', // 岩神・鍾離
+  'C127': '/card-art/C127.webp', // 雷神・雷電将軍
+  'C128': '/card-art/C128.webp', // 草神・ナヒーダ
+  'C129': '/card-art/C129.webp', // 水神・フリーナ
+  'C130': '/card-art/C130.webp', // 炎神・マーヴィカ
+  'token-archon-stormeye': '/card-art/token-archon-stormeye.webp', // 暴風の目
+  'token-archon-stone-stele': '/card-art/token-archon-stone-stele.webp', // 岩柱
+  'token-musou-no-hitotachi': '/card-art/token-musou-no-hitotachi.webp', // 無想の一太刀
+  'token-furina-ushe': '/card-art/token-furina-ushe.webp', // ジェントルマン・アッシャー
+  'token-furina-chevalmarin': '/card-art/token-furina-chevalmarin.webp', // シュヴァルマラン婦人
+  'token-furina-crabaletta': '/card-art/token-furina-crabaletta.webp', // クラバレッタさん
   'token-bountiful-core': '/card-art/token-bountiful-core.webp', // 豊穣の核
   'token-cryo-itzpapa': '/card-art/token-cryo-itzpapa.webp', // イツパパ
   'token-oz': '/card-art/token-oz.webp', // オズ
