@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { CardFace } from './CardFace'
+import { CardTile } from './CardTile'
 import { CardDetail } from './CardDetail'
 import { ElementIcon } from './ElementIcon'
 import { getAllCards } from '../data/cardRegistry'
@@ -45,8 +45,7 @@ const LibraryEntry = memo(function LibraryEntry({
       RARITY_LABELS[card.rarity], stats, ...status].join('、')}
     title={[card.name, ...status].join("・")}
     onClick={() => onSelect(card.id)}>
-    <CardFace card={card} />
-    <span className="library-card-caption" aria-hidden="true">{card.name}</span>
+    <CardTile card={card} />
   </button>
 })
 

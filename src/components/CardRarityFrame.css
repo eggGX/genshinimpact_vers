@@ -12,7 +12,6 @@
 /* Keep text and action indicators readable above the ornamental edge.
    Only raise elements that are already in the regular layout flow. */
 .hand-card > :is(strong, .element-icon, .hand-card-stats, .hand-card-type-label),
-.mulligan-card > :is(strong, span),
 .online-card-slot .field-card > :is(strong, .element-icon),
 .field-card > .follower-stats {
   position: relative;

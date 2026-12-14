@@ -100,27 +100,7 @@
   transition: filter .15s ease, transform .15s ease;
 }
 
-/* Reserve the illustrated face even before it enters the viewport. */
-.library-entry > .card-face-size {
-  aspect-ratio: 3 / 4;
-  content-visibility: auto;
-}
-
-.library-card-caption {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  block-size: 2.6em;
-  margin: 6px 0 2px;
-  padding-inline: 3px;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.3;
-}
+.library-entry .card-face-size { content-visibility: auto; }
 
 @media (hover: hover) {
   .library-entry:hover { transform: translateY(-2px); filter: brightness(1.09); }
@@ -138,7 +118,6 @@
   .library-filters label { flex: 1 1 130px; }
   .library-filters select, .library-filters input { width: 100%; min-width: 0; box-sizing: border-box; }
   .library-card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 102px), 1fr)); }
-  .library-card-caption { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

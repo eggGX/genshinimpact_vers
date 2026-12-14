@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CardArtwork } from './CardArtwork'
+import { CardTile } from './CardTile'
 import { BattleCardTooltip } from './BattleCardTooltip'
 import { ElementIcon } from './ElementIcon'
 import { productionCards } from '../data/productionCards'
@@ -13,7 +13,6 @@ const names: Record<PlayableElement,string> = {
   pyro:'炎', hydro:'水', cryo:'氷', electro:'雷',
   anemo:'風', geo:'岩', dendro:'草',
 }
-const cardTypeNames = { follower:'フォロワー', spell:'スペル', amulet:'アミュレット' }
 
 interface Props {
   title: string
@@ -115,7 +114,7 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
             const count=counts.get(card.id)??0
             const enabled=deck.cards.length<DECK_SIZE&&count<MAX_CARD_COPIES
             return <button key={card.id} type="button"
-              className={['deck-card-tile',`deck-card-tile--${card.rarity}`,count>0?'deck-card-tile--included':''].filter(Boolean).join(' ')}
+              className={['deck-card-tile',count>0?'deck-card-tile--included':''].filter(Boolean).join(' ')}
               disabled={!enabled && count===0}
               aria-label={`${card.name}：採用${count}枚、左クリックで追加、右クリックで削除`}
               onClick={()=>add(card.id)}
@@ -127,15 +126,8 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
                 showCardTooltip(card.id,rect.right,rect.top+80)
               }}
               onBlur={()=>setHoveredCardId(null)}>
-              <span className="deck-tile-cost">{card.cost}</span>
-              <span className="deck-tile-count">{count}</span>
-              <span className="deck-tile-art">
-                <CardArtwork cardId={card.id} name={card.name} className="card-artwork--deck" />
-              </span>
-              <span className="deck-tile-name">{card.name}</span>
-              {card.type==='follower'
-                ? <span className="deck-tile-stats"><b>{card.attack}</b><b>{card.health}</b></span>
-                : <span className="deck-tile-kind">{cardTypeNames[card.type]}</span>}
+              <CardTile card={card} />
+              {count > 0 && <span className="deck-tile-count" aria-hidden="true">×{count}</span>}
             </button>
           })}
           {available.length===0&&<p className="deck-pool-empty">該当するカードはありません。</p>}

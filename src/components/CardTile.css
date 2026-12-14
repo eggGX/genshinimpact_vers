@@ -1,0 +1,29 @@
+.card-tile {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: #f3e7d5;
+}
+
+/* Reserve the illustrated face even before it enters the viewport. */
+.card-tile > .card-face-size { aspect-ratio: 3 / 4; }
+
+.card-tile-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  block-size: 2.6em;
+  margin: 6px 0 2px;
+  padding-inline: 3px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+@media (max-width: 640px) {
+  .card-tile-caption { font-size: 12px; }
+}

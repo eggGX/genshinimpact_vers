@@ -25,6 +25,7 @@ import './App.css'
 import { CardArtwork } from './components/CardArtwork'
 import { CardRarityFrame } from './components/CardRarityFrame'
 import { CardFace } from './components/CardFace'
+import { CardTile } from './components/CardTile'
 import { BattleCardTooltip } from './components/BattleCardTooltip'
 import { ElementIcon } from './components/ElementIcon'
 import { CrestIcons } from './components/CrestIcons'
@@ -259,7 +260,7 @@ function MulliganSwapCards({ reveal }: { reveal: MulliganReveal }) {
         <div className={['mulligan-card', 'mulligan-result-card',
           `card-element--${card.element}`, `card-rarity--${card.rarity}`,
           `mulligan-swap--${role}`].join(' ')}>
-          <CardFace card={card} />
+          <CardTile card={card} />
         </div>
       return <div key={index} className="mulligan-swap-slot">
         {swapped ? <>
@@ -1868,6 +1869,7 @@ function App({ online }: { online?: {
                 <button
                   type="button"
                   key={index}
+                  aria-pressed={selected}
                   onClick={() =>
                     handleToggleMulligan(index)
                   }
@@ -1876,8 +1878,8 @@ function App({ online }: { online?: {
                     `card-rarity--${card.rarity}`, selected ? 'selected' : '',
                   ].filter(Boolean).join(' ')}
                 >
-                  <CardFace card={card} />
-                  <span>
+                  <CardTile card={card} />
+                  <span className="mulligan-choice">
                     {selected ? '交換する ✓' : 'キープ'}
                   </span>
                 </button>
@@ -2040,8 +2042,8 @@ function App({ online }: { online?: {
                     `card-rarity--${card.rarity}`, selected ? 'selected' : ''].join(' ')}
                   onClick={() => setOnlineMulliganSelection(previous => previous.includes(index)
                     ? previous.filter(i => i !== index) : [...previous, index])}>
-                  <CardFace card={card} />
-                  <span>{selected ? '交換する ✓' : 'キープ'}</span>
+                  <CardTile card={card} />
+                  <span className="mulligan-choice">{selected ? '交換する ✓' : 'キープ'}</span>
                 </button>
               })}
             </div>

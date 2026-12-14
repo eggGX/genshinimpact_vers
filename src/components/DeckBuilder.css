@@ -100,115 +100,42 @@
   scrollbar-gutter:stable;
 }
 .deck-builder .deck-card-tile {
-  --tile-edge:#a98759;
   position:relative;
-  box-sizing:border-box;
+  isolation:isolate;
   min-width:0;
-  height:226px;
-  padding:5px 5px 7px;
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  justify-content:flex-start;
-  gap:3px;
-  overflow:visible;
-  border:2px solid var(--tile-edge);
-  border-radius:7px;
-  background:linear-gradient(160deg,#19304e,#0c1534);
-  box-shadow:inset 0 0 0 2px #0e172f,0 4px 9px #000b;
+  align-self:start;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:none;
+  box-shadow:none;
+  color:#f3e7d5;
   cursor:pointer;
-  color:#f6edda;
-  transition:border-color .16s,transform .16s,box-shadow .16s;
+  transition:transform .16s ease,filter .16s ease;
 }
-.deck-builder .deck-card-tile--bronze {--tile-edge:#bc8054;}
-.deck-builder .deck-card-tile--silver {--tile-edge:#9fbdc7;}
-.deck-builder .deck-card-tile--gold {--tile-edge:#e0b65d;}
-.deck-builder .deck-card-tile--legendary {--tile-edge:#d6aaed;}
-.deck-builder .deck-card-tile--included {box-shadow:inset 0 0 0 2px #1a3544,0 0 12px #edcf7960;}
 .deck-builder .deck-card-tile:hover:not(:disabled),
 .deck-builder .deck-card-tile:focus-visible {
-  transform:translateY(-4px);
-  border-color:#ffe3a4;
-  background:linear-gradient(160deg,#264363,#141d42);
-  box-shadow:inset 0 0 0 2px #29425a,0 0 17px #f0ce7b70,0 8px 17px #000a;
+  transform:translateY(-2px);
+  background:none;
+  filter:brightness(1.09);
 }
+.deck-builder .deck-card-tile:focus-visible {outline:2px solid #f6d184;outline-offset:2px;}
 .deck-builder .deck-card-tile:disabled {opacity:.55;}
-.deck-tile-art {
-  display:block;
-  width:100%;
-  height:155px;
-  min-height:0;
-  overflow:hidden;
-  border-radius:4px;
-  background:linear-gradient(145deg,#273b52,#141d33);
-}
-.deck-builder .deck-tile-art .card-artwork {
-  width:100%;
-  height:100%;
-  max-height:none;
-  aspect-ratio:auto;
-  object-fit:cover;
-  border-radius:3px;
-}
-.deck-tile-name {
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-  line-clamp:2;
-  overflow:hidden;
-  min-width:0;
-  min-height:30px;
-  max-height:30px;
-  font-size:10px;
-  line-height:15px;
-  font-weight:800;
-  text-align:center;
-  overflow-wrap:anywhere;
-  text-shadow:0 1px 4px #000;
-}
-.deck-tile-cost,.deck-tile-count {
-  position:absolute;
-  z-index:2;
-  top:-4px;
-  display:grid;
-  place-items:center;
-  height:26px;
-  min-width:26px;
-  padding:0 3px;
-  box-sizing:border-box;
-  font:bold 16px/1 'Cinzel',serif;
-  color:#fff8dd;
-  border:2px solid #eed088;
-  background:radial-gradient(circle at 30% 25%,#85d88a,#236837 76%);
-  box-shadow:0 2px 5px #000a;
-}
-.deck-tile-cost {left:-5px;border-radius:50%;}
+.deck-card-tile .card-face-size {content-visibility:auto;}
+.deck-card-tile--included .card-face {outline:1px solid #edcf79;outline-offset:1px;}
 .deck-tile-count {
-  right:-5px;
-  border-color:#c6ae7b;
+  position:absolute;
+  z-index:4;
+  top:3px;
+  right:3px;
+  padding:2px 5px;
+  border:1px solid #c6ae7b;
   border-radius:5px;
-  background:linear-gradient(145deg,#263644,#070d1b);
-  font-size:14px;
+  background:#11243a;
+  color:#fff8dd;
+  font:700 12px/1.2 'Noto Sans JP',sans-serif;
+  pointer-events:none;
 }
-.deck-tile-stats {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  margin-top:auto;
-  color:white;
-}
-.deck-tile-stats b {
-  display:grid;
-  place-items:center;
-  width:22px;
-  height:22px;
-  border:1px solid #c8a66a;
-  border-radius:5px;
-  background:#2b668c;
-  font:bold 13px 'Cinzel',serif;
-}
-.deck-tile-stats b:last-child {background:#9b434a;}
-.deck-tile-kind {font-size:10px;color:#e9d4a1;text-align:center;margin-top:auto;line-height:22px;}
 .deck-pool-empty {grid-column:1/-1;}
 .deck-selected {padding:14px;}
 .deck-selected-list {max-height:60dvh;}
@@ -234,7 +161,9 @@
 }
 @media(max-width:600px) {
   .deck-card-pool {grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:9px;}
-  .deck-builder .deck-card-tile {height:208px;padding:4px;}
-  .deck-tile-art {height:140px;}
   .deck-hover-tooltip {display:none;}
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-builder .deck-card-tile {transition:none;}
 }

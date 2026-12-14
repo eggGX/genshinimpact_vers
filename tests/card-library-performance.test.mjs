@@ -7,6 +7,8 @@ const library = read('src/components/CardLibrary.tsx')
 const art = read('src/components/CardArtwork.tsx')
 const css = read('src/components/CardLibrary.css')
 const face = read('src/components/CardFace.tsx')
+const tile = read('src/components/CardTile.tsx')
+const tileCss = read('src/components/CardTile.css')
 
 test('catalogue initially mounts a limited number of cards and loads more near the viewport', () => {
   assert.match(library, /const INITIAL_CARDS = 32/)
@@ -29,21 +31,27 @@ test('card images decode asynchronously and offscreen catalogue entries avoid re
   assert.match(art, /loading=\{priority \? ["']eager["'] : ["']lazy["']\}/)
   assert.match(art, /decoding=\{priority \? ["']sync["'] : ["']async["']\}/)
   assert.match(css, /content-visibility:\s*auto/)
-  assert.match(css, /aspect-ratio:\s*3\s*\/\s*4/)
+  assert.match(tileCss, /aspect-ratio:\s*3\s*\/\s*4/)
 })
 
 
 test('catalogue and detail share an unobstructed face with an accessible name', () => {
   const detail = read('src/components/CardDetail.tsx')
-  assert.match(library, /<CardFace card=\{card\} \/>/)
+  assert.match(library, /<CardTile card=\{card\} \/>/)
+  assert.match(tile, /<CardFace card=\{card\} \/>/)
   assert.match(detail, /<CardFace card=\{card\} \/>/)
   assert.match(face, /className="card-face-accessible-name">\{card.name\}/)
   assert.doesNotMatch(face, /className="card-face-name"/)
   assert.match(read('src/components/CardFace.css'), /\.card-face-accessible-name\s*\{[^}]*clip-path:\s*inset\(50%\)/)
 })
 
-test('the catalogue reserves a two-line caption outside the shared card face', () => {
-  assert.match(library, /<CardFace card=\{card\} \/>\s*<span className="library-card-caption"[^>]*>\{card.name\}<\/span>/)
-  assert.match(css, /\.library-card-caption\s*\{[^}]*-webkit-line-clamp:\s*2/)
-  assert.doesNotMatch(face, /library-card-caption/)
+test('catalogue, deck builder and mulligan share the external two-line name caption', () => {
+  const builder = read('src/components/DeckBuilder.tsx')
+  const app = read('src/App.tsx')
+  assert.match(builder, /<CardTile card=\{card\} \/>/)
+  assert.equal((app.match(/<CardTile card=\{card\} \/>/g) ?? []).length, 3)
+  assert.match(tile, /<CardFace card=\{card\} \/>\s*<span className="card-tile-caption"[^>]*>\{card.name\}<\/span>/)
+  assert.match(tileCss, /\.card-tile-caption\s*\{[^}]*-webkit-line-clamp:\s*2/)
+  assert.doesNotMatch(face, /card-tile-caption/)
+  assert.doesNotMatch(read('src/App.css'), /\.mulligan-card \.card-artwork/)
 })
