@@ -1,7 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Card, CardEffect, EffectTarget } from '../game/types'
 import { getCardAbilityText, splitCardAbilityLines } from '../data/cardAbilityText'
+import { getRelatedCards } from '../data/cardRelations'
 import { CardFace } from './CardFace'
+import { CardTile } from './CardTile'
 import { ElementIcon } from './ElementIcon'
 import './CardDetail.css'
 
@@ -49,25 +51,44 @@ interface Props {
   closeLabel?: string
 }
 
-export function CardDetail({ card, onClose, onPrevious, onNext, position, total, closeLabel = 'カード一覧へ戻る' }: Props) {
+export function CardDetail({ card: rootCard, onClose, onPrevious, onNext, position, total, closeLabel = 'カード一覧へ戻る' }: Props) {
+  const [trail, setTrail] = useState<Card[]>([])
+  const heading = useRef<HTMLHeadingElement>(null)
+  const relatedNavigation = useRef(false)
+  const card = trail[trail.length - 1] ?? rootCard
+  const parentCard = trail.length > 0 ? (trail[trail.length - 2] ?? rootCard) : null
+  const relatedCards = getRelatedCards(card.id)
+  const backToParent = () => {
+    relatedNavigation.current = true
+    setTrail(previous => previous.slice(0, -1))
+  }
+
+  useEffect(() => {
+    if (!relatedNavigation.current) return
+    relatedNavigation.current = false
+    heading.current?.closest('.card-detail-overlay')?.scrollTo({ top: 0 })
+    heading.current?.focus({ preventScroll: true })
+  }, [card.id, trail.length])
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        if (parentCard) backToParent()
+        else onClose()
       }
-      if (event.key === 'ArrowLeft' && onPrevious) {
+      if (!parentCard && event.key === 'ArrowLeft' && onPrevious) {
         event.preventDefault()
         onPrevious()
       }
-      if (event.key === 'ArrowRight' && onNext) {
+      if (!parentCard && event.key === 'ArrowRight' && onNext) {
         event.preventDefault()
         onNext()
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose, onPrevious, onNext])
+  }, [onClose, onPrevious, onNext, parentCard])
 
   const normalAttack = card.normalAttackElement ?? 'none'
   const abilityText = getCardAbilityText(card)
@@ -80,19 +101,41 @@ export function CardDetail({ card, onClose, onPrevious, onNext, position, total,
     <div className="card-detail-layout">
       <div className="card-detail-art-column">
         <CardFace card={card} />
-        <div className="card-detail-counter">
+        {relatedCards.length > 0 && <section className="card-detail-related" aria-label="関連カード">
+          <h2>関連カード</h2>
+          <div className="card-detail-related-grid">
+            {relatedCards.map(related => <button type="button" key={related.id}
+              className="card-detail-related-card" title={related.name}
+              aria-label={`${related.name}のカード詳細を開く`}
+              onClick={() => {
+                relatedNavigation.current = true
+                // Clicking back along the current chain returns to that card
+                // rather than opening repeated copies of the same detail.
+                if (related.id === rootCard.id) setTrail([])
+                else setTrail(previous => {
+                  const index = previous.findIndex(item => item.id === related.id)
+                  return index < 0 ? [...previous, related] : previous.slice(0, index + 1)
+                })
+              }}>
+              <CardTile card={related} />
+            </button>)}
+          </div>
+        </section>}
+        {parentCard ? <button type="button" className="card-detail-close card-detail-related-back" onClick={backToParent}>
+          〈 {parentCard.name}に戻る
+        </button> : <div className="card-detail-counter">
           <button type="button" onClick={onPrevious} disabled={!onPrevious}
             aria-label="前のカード">〈</button>
           <span>{position} / {total}</span>
           <button type="button" onClick={onNext} disabled={!onNext}
             aria-label="次のカード">〉</button>
-        </div>
+        </div>}
       </div>
 
       <div className="card-detail-info-column">
         <div className="card-detail-heading">
           <div className="card-detail-eyebrow">{card.id} · {rarityNames[card.rarity]}</div>
-          <h1>{card.name}</h1>
+          <h1 ref={heading} tabIndex={-1}>{card.name}</h1>
           <div className="card-detail-category">
             <ElementIcon element={card.element} size="sm" withLabel />
             <span>{typeNames[card.type]}</span>

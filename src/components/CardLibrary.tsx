@@ -173,8 +173,8 @@ export function CardLibrary({ onBack }: { onBack: () => void }) {
 
       </section>
       {selected && <div className="card-detail-overlay" role="dialog" aria-modal="true"
-          aria-label={`${selected.name}のカード詳細`}>
-        <CardDetail card={selected} position={selectedIndex + 1} total={visible.length}
+          aria-label="カード詳細">
+        <CardDetail key={selected.id} card={selected} position={selectedIndex + 1} total={visible.length}
           onClose={() => setSelectedId(null)}
           onPrevious={selectedIndex > 0 ? () => selectNeighbor(-1) : undefined}
           onNext={selectedIndex < visible.length - 1 ? () => selectNeighbor(1) : undefined} />

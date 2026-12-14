@@ -79,3 +79,39 @@
 @media(prefers-reduced-motion:reduce){.card-detail-view *{scroll-behavior:auto;}}
 
 .card-detail-ability-description{font-size:13px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;color:#f1ede3;margin:10px 0 5px;padding:11px 13px;border-left:3px solid #87b9b3;background:#0e253391;border-radius:0 7px 7px 0;}
+
+.card-detail-art-column:has(.card-detail-related) {position:static;}
+.card-detail-related {
+  box-sizing:border-box;
+  width:min(100%, 390px);
+  min-width:0;
+}
+.card-detail-related h2 {
+  color:#f0d499;
+  font-size:15px;
+  margin:0 0 10px;
+}
+.card-detail-related-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(min(100%, 82px), 1fr));
+  align-items:start;
+  gap:8px;
+}
+.card-detail-related-card {
+  display:block;
+  width:100%;
+  min-width:0;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  font:inherit;
+  cursor:pointer;
+}
+.card-detail-related-card .card-tile-caption {font-size:11px;}
+.card-detail-related-card:hover {filter:brightness(1.13);}
+.card-detail-related-card:focus-visible {outline:2px solid #f6d184;outline-offset:3px;}
+.card-detail-related-back {max-width:100%;overflow-wrap:anywhere;}
+@media(max-width:540px){
+  .card-detail-related {width:min(100%, 300px);}
+}

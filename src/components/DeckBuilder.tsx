@@ -34,7 +34,7 @@ function DeckCardDetail({card,onClose}:{card:Card;onClose:()=>void}) {
     if (!node.open) node.showModal()
     return () => node.close()
   }, [])
-  return <dialog ref={ref} className="card-detail-overlay deck-editor-card-dialog" aria-label={`${card.name}のカード詳細`}
+  return <dialog ref={ref} className="card-detail-overlay deck-editor-card-dialog" aria-label="カード詳細"
     onCancel={event => { event.preventDefault(); onClose() }}>
     <CardDetail card={card} position={1} total={1} closeLabel="デッキ編集に戻る" onClose={onClose} />
   </dialog>

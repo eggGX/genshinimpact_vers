@@ -4730,6 +4730,44 @@ test('カード詳細：カード一覧の正式カード・トークンを個�
   }
 })
 
+test('関連カード：全トークンの直接リンクが存在し、複数の生成先・生成元を省略しない', async () => {
+  const { getAllCards, getCard } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+  const { CARD_RELATION_TARGETS, getRelatedCards } = await vite.ssrLoadModule('/src/data/cardRelations.ts')
+  for (const [source, targets] of Object.entries(CARD_RELATION_TARGETS)) {
+    assert.ok(getCard(source), source)
+    assert.equal(targets.length, new Set(targets).size, source)
+    for (const id of targets) {
+      assert.notEqual(source,id)
+      assert.ok(getCard(id), id)
+      assert.ok(getRelatedCards(id).some(card=>card.id===source), id)
+    }
+  }
+  for (const token of getAllCards().filter(card=>card.token)) assert.ok(getRelatedCards(token.id).length, token.id)
+  assert.deepEqual(getRelatedCards('C129').map(c=>c.id),[
+    'token-furina-ushe','token-furina-chevalmarin','token-furina-crabaletta',
+  ])
+  assert.deepEqual(getRelatedCards('C127').map(c=>c.id),['token-musou-no-hitotachi'])
+  assert.deepEqual(getRelatedCards('token-oz').map(c=>c.id),['C060','C064'])
+  assert.deepEqual(getRelatedCards('C128'),[])
+  assert.deepEqual(getRelatedCards('toString'),[])
+})
+
+test('関連カード：詳細に全てのミニカードと開くボタンが表示される', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { CardDetail } = await vite.ssrLoadModule('/src/components/CardDetail.tsx')
+  const { getCard } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+  const render = id => renderToStaticMarkup(React.createElement(CardDetail, {
+    card:getCard(id),onClose:()=>{},position:1,total:1,
+  }))
+  const furina = render('C129')
+  assert.equal((furina.match(/class="card-detail-related-card"/g)??[]).length,3)
+  for (const name of ['ジェントルマン・アッシャー','シュヴァルマラン婦人','クラバレッタさん']) {
+    assert.ok(furina.includes(`aria-label="${name}のカード詳細を開く"`))
+  }
+  assert.doesNotMatch(render('C128'),/class="card-detail-related"/)
+})
+
 test('カード詳細：画像未登録のカードでも内容が表示される', async () => {
   const React = await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')
