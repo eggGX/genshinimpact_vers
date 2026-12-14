@@ -6,6 +6,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const library = read('src/components/CardLibrary.tsx')
 const art = read('src/components/CardArtwork.tsx')
 const css = read('src/components/CardLibrary.css')
+const face = read('src/components/CardFace.tsx')
 
 test('catalogue initially mounts a limited number of cards and loads more near the viewport', () => {
   assert.match(library, /const INITIAL_CARDS = 32/)
@@ -29,4 +30,12 @@ test('card images decode asynchronously and offscreen catalogue entries avoid re
   assert.match(art, /decoding=\{priority \? ["']sync["'] : ["']async["']\}/)
   assert.match(css, /content-visibility:\s*auto/)
   assert.match(css, /aspect-ratio:\s*3\s*\/\s*4/)
+})
+
+
+test('catalogue and detail use the same face with the title above the artwork', () => {
+  const detail = read('src/components/CardDetail.tsx')
+  assert.match(library, /<CardFace card=\{card\} \/>/)
+  assert.match(detail, /<CardFace card=\{card\} \/>/)
+  assert.ok(face.indexOf('className="card-face-name"') < face.indexOf('className="card-face-portrait"'))
 })

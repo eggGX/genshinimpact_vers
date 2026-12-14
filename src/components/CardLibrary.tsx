@@ -1,6 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { CardArtwork } from './CardArtwork'
-import { CardRarityFrame } from './CardRarityFrame'
+import { CardFace } from './CardFace'
 import { CardDetail } from './CardDetail'
 import { ElementIcon } from './ElementIcon'
 import { getAllCards } from '../data/cardRegistry'
@@ -44,25 +43,9 @@ const LibraryEntry = memo(function LibraryEntry({
     className={selected ? 'library-entry selected' : 'library-entry'}
     aria-label={[card.name, `コスト ${card.cost}`, ELEMENT_LABELS[card.element],
       RARITY_LABELS[card.rarity], stats, ...status].join('、')}
-    title={card.name}
+    title={[card.name, ...status].join("・")}
     onClick={() => onSelect(card.id)}>
-    <CardArtwork cardId={card.id} name={card.name} className="card-artwork--library" />
-    <CardRarityFrame rarity={card.rarity} />
-    <span className="library-card-cost">{card.cost}</span>
-    <span className="library-card-element"><ElementIcon element={card.element} size="xs" /></span>
-    {status.length > 0 && <span className="library-card-status" title={status.join('・')}>
-      {card.token && <small>トークン</small>}
-      {card.implementationStatus === 'data_only' && <small>対戦使用不可</small>}
-    </span>}
-    <span className="library-card-footer">
-      <strong className="library-card-name">{card.name}</strong>
-      {card.type === 'follower'
-        ? <span className="library-card-stats">
-            <span className="library-card-attack">{card.attack}</span>
-            <span className="library-card-health">{card.health}</span>
-          </span>
-        : <span className="library-card-type">{stats}</span>}
-    </span>
+    <CardFace card={card} />
   </button>
 })
 

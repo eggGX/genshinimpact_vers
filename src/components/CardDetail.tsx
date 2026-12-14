@@ -1,9 +1,7 @@
 import { useEffect } from 'react'
 import type { Card, CardEffect, EffectTarget } from '../game/types'
-import { getCardArtwork } from '../data/cardArtwork'
 import { getCardAbilityText, splitCardAbilityLines } from '../data/cardAbilityText'
-import { CardArtwork } from './CardArtwork'
-import { CardRarityFrame } from './CardRarityFrame'
+import { CardFace } from './CardFace'
 import { ElementIcon } from './ElementIcon'
 import './CardDetail.css'
 
@@ -80,28 +78,7 @@ export function CardDetail({ card, onClose, onPrevious, onNext, position, total 
 
     <div className="card-detail-layout">
       <div className="card-detail-art-column">
-        <div className={`card-detail-card card-element--${card.element} card-rarity--${card.rarity}`}>
-          <CardRarityFrame rarity={card.rarity} />
-          <span className="card-detail-cost" title="プレイに必要なPP">{card.cost}</span>
-          <div className="card-detail-name-banner">{card.name}</div>
-          <div className="card-detail-portrait">
-            {getCardArtwork(card.id)
-              ? <CardArtwork cardId={card.id} name={card.name} className="card-detail-artwork" />
-              : <div className="card-detail-placeholder">
-                  <ElementIcon element={card.element} size="lg" />
-                  <span>イラスト未登録</span>
-                </div>}
-          </div>
-          <div className="card-detail-card-footer">
-            <ElementIcon element={card.element} size="md" />
-            {card.type === 'follower'
-              ? <div className="card-detail-stats">
-                  <span className="card-detail-attack" title="攻撃力">{card.attack ?? 0}</span>
-                  <span className="card-detail-health" title="体力">{card.health ?? 0}</span>
-                </div>
-              : <span className="card-detail-type-footer">{typeNames[card.type]}</span>}
-          </div>
-        </div>
+        <CardFace card={card} />
         <div className="card-detail-counter">
           <button type="button" onClick={onPrevious} disabled={!onPrevious}
             aria-label="前のカード">〈</button>

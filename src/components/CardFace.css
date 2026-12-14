@@ -1,0 +1,146 @@
+.card-face-size {
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.card-face {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  aspect-ratio: 3 / 4;
+  padding: 4.5cqw 4.5cqw 3.5cqw;
+  border-radius: 5%;
+  background: linear-gradient(155deg, #293b4a, #101f30);
+  color: #fff0d5;
+  box-shadow: 0 3cqw 6cqw #0007;
+}
+
+.card-face-name {
+  position: relative;
+  z-index: 2;
+  align-self: stretch;
+  margin-inline-start: 12cqw;
+  min-height: 10.8cqw;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 1cqw 2cqw;
+  border: max(1px, .5cqw) solid #c7b184;
+  border-radius: 2.6cqw;
+  background: linear-gradient(100deg, #35495d, #223443 70%, #35495d);
+  font-size: clamp(9px, 4.35cqw, 17px);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-shadow: 0 1px 3px #000a;
+}
+
+.card-face-cost {
+  position: absolute;
+  z-index: 3;
+  top: 2cqw;
+  left: 1cqw;
+  display: grid;
+  place-items: center;
+  width: 17cqw;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: max(1px, 1cqw) solid #ddf6ff;
+  background: radial-gradient(circle at 28% 20%, #8becff, #2379bc 55%, #143963);
+  color: #fff;
+  font: 800 clamp(12px, 9.4cqw, 37px)/1 'Cinzel', serif;
+  text-shadow: 0 1px 2px #0009;
+  box-shadow: 0 0 3.8cqw #75dbff99;
+}
+
+.card-face-portrait {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 2cqw 0 1.3cqw;
+  border: max(1px, .5cqw) solid #cfb88099;
+  border-radius: 2cqw;
+  overflow: hidden;
+  background: #192b36;
+}
+
+.card-face-portrait .card-artwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.card-face-placeholder {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqw;
+  color: #c9b998;
+  font-size: clamp(8px, 3.3cqw, 13px);
+}
+
+.card-face-placeholder .element-icon { font-size: 10cqw; }
+
+.card-face-footer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 11cqw;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.card-face-footer .element-icon { font-size: 6.4cqw; }
+
+.card-face-stats {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+.card-face-stats > span {
+  display: grid;
+  place-items: center;
+  width: 13.7cqw;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: max(1px, .7cqw) solid #d4b976;
+  color: #fff;
+  font: 800 clamp(10px, 7.9cqw, 31px)/1 'Cinzel', serif;
+  text-shadow: 0 1px 3px #000;
+  box-shadow: 0 .5cqw 2cqw #0009;
+}
+
+.card-face-attack {
+  border-radius: 23%;
+  background: radial-gradient(circle at 20% 20%, #7bb8f0, #31579a 69%, #1c3361);
+}
+
+.card-face-health {
+  border-radius: 20% 20% 50% 50%;
+  background: radial-gradient(circle at 20% 20%, #e1888d, #9b293f 65%, #471522);
+}
+
+.card-face-type {
+  font-size: clamp(8px, 3.6cqw, 14px);
+  font-weight: 700;
+  color: #f0d4a2;
+}
