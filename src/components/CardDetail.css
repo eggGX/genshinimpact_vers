@@ -29,12 +29,10 @@
   width:min(100%,390px);aspect-ratio:3/4.4;box-sizing:border-box;position:relative;
   padding:17px 14px 14px;display:flex;flex-direction:column;align-items:center;
   background:linear-gradient(155deg,#293b4a,#101f30);
-  border:7px ridge var(--element-edge);border-radius:23px;
-  box-shadow:inset 0 0 0 3px #0c1925,0 22px 38px #000b,
+  border:7px solid transparent;border-radius:23px;
+  box-shadow:0 22px 38px #000b,
     0 0 32px color-mix(in srgb,var(--element-glow) 39%,transparent);
 }
-.card-detail-card::before{position:absolute;content:'';inset:8px;pointer-events:none;
-  border:1px solid #f2db9d8a;border-radius:14px;}
 .card-detail-card.card-element--none{--element-edge:#b9bac9;--element-glow:#c2c3d4;}
 .card-detail-card.card-element--pyro{--element-edge:#b97056;--element-glow:#ee795e;}
 .card-detail-card.card-element--hydro{--element-edge:#66b0c6;--element-glow:#73dcfc;}
@@ -43,10 +41,7 @@
 .card-detail-card.card-element--anemo{--element-edge:#76baaa;--element-glow:#89dec7;}
 .card-detail-card.card-element--geo{--element-edge:#d6b266;--element-glow:#eccc74;}
 .card-detail-card.card-element--dendro{--element-edge:#9abc73;--element-glow:#bae58b;}
-.card-detail-card.card-rarity--legendary{border-color:#f3ce75;}
-.card-detail-card.card-rarity--gold{border-color:#e0bd74;}
-.card-detail-card.card-rarity--silver{border-color:#b9c4d0;}
-.card-detail-name-banner{position:relative;z-index:1;width:calc(100% - 35px);min-height:42px;
+.card-detail-name-banner{position:relative;z-index:2;width:calc(100% - 35px);min-height:42px;
   box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;
   padding:10px 16px;border:2px solid #c7b184;border-radius:10px;
   background:linear-gradient(100deg,#35495d,#223443 70%,#35495d);
@@ -65,7 +60,7 @@
   align-items:center;justify-content:center;gap:16px;
   background:radial-gradient(ellipse at center,#52636e77,transparent 65%),#172630;
   color:#c9b998;font-size:13px;}
-.card-detail-card-footer{z-index:1;position:relative;width:100%;height:42px;display:flex;
+.card-detail-card-footer{z-index:2;position:relative;width:100%;height:42px;display:flex;
   align-items:center;justify-content:center;}
 .card-detail-stats{width:100%;display:flex;align-items:center;justify-content:space-between;
   position:absolute;left:0;right:0;}

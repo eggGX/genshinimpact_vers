@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { CardArtwork } from './CardArtwork'
+import { CardRarityFrame } from './CardRarityFrame'
 import { CardDetail } from './CardDetail'
 import { ElementIcon } from './ElementIcon'
 import { getAllCards } from '../data/cardRegistry'
@@ -35,6 +36,7 @@ const LibraryEntry = memo(function LibraryEntry({
   return <button type="button"
     className={selected ? 'library-entry selected' : 'library-entry'}
     onClick={() => onSelect(card.id)}>
+    <CardRarityFrame rarity={card.rarity} />
     <span className="library-card-element">コスト {card.cost} <ElementIcon element={card.element} size="xs" withLabel /></span>
     <strong className="library-card-name" title={card.name}>{card.name}</strong>
     <span className="library-card-rarity">{RARITY_LABELS[card.rarity]}</span>

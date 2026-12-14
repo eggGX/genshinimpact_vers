@@ -456,6 +456,7 @@
   gap:15px;margin:30px 0;
 }
 .mulligan-card {
+  position:relative;
   --element-glow:#aac9ca;--element-edge:#caa86d;
   width:168px;min-height:238px;
   display:flex;flex-direction:column;justify-content:space-between;align-items:center;
@@ -956,7 +957,7 @@
 }
 .opponent-card-reveal-caption{display:block;margin-bottom:9px;font-size:10px;font-weight:800;
   letter-spacing:.18em;color:#dfc287;}
-.opponent-card-reveal-art{overflow:hidden;border:2px solid #bc9864;border-radius:9px;
+.opponent-card-reveal-art{position:relative;overflow:hidden;border:2px solid #bc9864;border-radius:9px;
   background:#142b37;margin-bottom:9px;aspect-ratio:3/4;}
 .opponent-card-reveal-art .card-artwork{width:100%;height:100%;object-fit:cover;}
 .opponent-card-reveal>strong{display:block;line-height:1.5;font-size:13px;overflow-wrap:anywhere;}
@@ -2768,6 +2769,8 @@
   min-height:0;
 }
 .game--battle-fit .battle-draw-card-name {
+  position:relative;
+  z-index:2;
   flex:none;
   padding:3px 2px;
   max-height:25px;
@@ -2971,6 +2974,7 @@
   font-size:10px;font-weight:800;letter-spacing:.06em;color:#fff3bf;
 }
 .game--battle-fit .battle-targeting-card-art {
+  position:relative;
   width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:5px;
 }
 .game--battle-fit .battle-targeting-card-art .card-artwork {

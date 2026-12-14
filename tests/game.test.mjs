@@ -4630,14 +4630,38 @@ test('演出トレース：元素反応名が実際の解決結果から記録�
   assert.equal(traced.players[1].leaderHealth,state.players[1].leaderHealth)
 })
 
-test('元素アイコン：7元素の切り出し番号と無元素の専用画像が揃っている',async()=>{
+test('元素アイコン：8元素すべてに個別の透過PNGが登録されている',async()=>{
+  const { readFile } = await import('node:fs/promises')
   const {ELEMENT_VISUALS,getElementVisual}=await vite.ssrLoadModule('/src/data/elementIcons.ts')
-  const order=['pyro','hydro','cryo','electro','anemo','geo','dendro']
-  assert.deepEqual(order.map(e=>getElementVisual(e).spriteIndex),[0,1,2,3,4,5,6])
-  assert.equal(getElementVisual('none').spriteIndex,undefined)
-  assert.equal(getElementVisual('none').image,'/elements/none.png')
+  const order=['none','pyro','hydro','cryo','electro','anemo','geo','dendro']
+  assert.deepEqual(Object.keys(ELEMENT_VISUALS).sort(), [...order].sort())
+  for (const element of order) {
+    const visual = getElementVisual(element)
+    assert.equal(visual.image, `/elements/${element}.png`)
+    assert.ok(visual.label && visual.color && visual.symbol)
+    const png = await readFile(new URL(`../public${visual.image}`, import.meta.url))
+    assert.equal(png.toString('ascii', 12, 16), 'IHDR')
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [512, 512])
+    assert.equal(png[25], 6, `${element}: RGBA`)
+  }
   assert.equal(getElementVisual('none').label,'無元素')
-  assert.ok(Object.values(ELEMENT_VISUALS).every(v=>v.label&&v.color))
+})
+
+test('レアリティフレーム：4種の素材と表示パスが対応する', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { CardRarityFrame } = await vite.ssrLoadModule('/src/components/CardRarityFrame.tsx')
+  for (const rarity of ['bronze', 'silver', 'gold', 'legendary']) {
+    const path = `/card-frames/${rarity}.png`
+    const png = await readFile(new URL(`../public${path}`, import.meta.url))
+    assert.equal(png.toString('ascii', 12, 16), 'IHDR')
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1086, 1448])
+    assert.equal(png[25], 6, `${rarity}: RGBA`)
+    const markup = renderToStaticMarkup(React.createElement(CardRarityFrame, { rarity }))
+    assert.ok(markup.includes(`src="${path}"`))
+    assert.ok(markup.includes('aria-hidden="true"'))
+  }
 })
 
 test('カード詳細：カード一覧の正式カード・トークンを個別に詳細表示できる', async () => {
@@ -4653,6 +4677,7 @@ test('カード詳細：カード一覧の正式カード・トークンを個�
     }))
     assert.ok(markup.includes(card.name), card.id)
     assert.ok(markup.includes('カード能力'), card.id)
+    assert.ok(markup.includes(`class="card-rarity-frame" src="/card-frames/${card.rarity}.png"`), card.id)
     assert.ok(markup.includes(card.id), card.id)
     if (card.type === 'follower') {
       assert.ok(markup.includes('攻撃力 / 体力'), card.id)

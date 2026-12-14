@@ -15,8 +15,7 @@ interface Props {
 export function ElementIcon({ element, size = 'sm', withLabel = false, className = '' }: Props) {
   const visual = getElementVisual(element)
   const [failedImage, setFailedImage] = useState<string | null>(null)
-  const showImage = Boolean(visual.image && failedImage !== visual.image)
-  const showSprite = !showImage && visual.spriteIndex !== undefined
+  const showImage = failedImage !== visual.image
   return <span
     className={['element-icon', `element-icon--${size}`, `element-icon--${element}`, className]
       .filter(Boolean).join(' ')}
@@ -24,17 +23,11 @@ export function ElementIcon({ element, size = 'sm', withLabel = false, className
     title={visual.label}
     aria-label={visual.label}
   >
-    <span className="element-icon-emblem" aria-hidden="true">
+    <span className={showImage ? 'element-icon-emblem element-icon-emblem--image' : 'element-icon-emblem'} aria-hidden="true">
       {showImage
-        ? <img src={`${import.meta.env.BASE_URL}${visual.image?.replace(/^\//, '') ?? ''}`} alt="" draggable={false}
-            onError={() => setFailedImage(visual.image ?? null)} />
-        : showSprite
-          ? <span className="element-icon-sprite"
-              style={{
-                backgroundImage: `url("${import.meta.env.BASE_URL}elements/elements-sprite.png")`,
-                backgroundPositionY: `${(visual.spriteIndex ?? 0) * 100 / 6}%`,
-              }} />
-          : <span className="element-icon-symbol">{visual.symbol}</span>}
+        ? <img src={`${import.meta.env.BASE_URL}${visual.image.slice(1)}`} alt="" draggable={false}
+            onError={() => setFailedImage(visual.image)} />
+        : <span className="element-icon-symbol">{visual.symbol}</span>}
     </span>
     {withLabel && <span className="element-icon-label">{visual.label}</span>}
   </span>

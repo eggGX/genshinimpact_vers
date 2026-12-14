@@ -23,6 +23,7 @@ import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
 import { CardArtwork } from './components/CardArtwork'
+import { CardRarityFrame } from './components/CardRarityFrame'
 import { BattleCardTooltip } from './components/BattleCardTooltip'
 import { ElementIcon } from './components/ElementIcon'
 import { CrestIcons } from './components/CrestIcons'
@@ -259,6 +260,7 @@ function MulliganSwapCards({ reveal }: { reveal: MulliganReveal }) {
           `mulligan-swap--${role}`].join(' ')}>
           <span>コスト {card.cost}</span>
           <CardArtwork cardId={card.id} name={card.name} className="card-artwork--mulligan" />
+          <CardRarityFrame rarity={card.rarity} />
           <strong>{card.name}</strong>
           <span>{card.type === 'follower' ? `${card.attack} / ${card.health}` :
             card.type === 'spell' ? 'スペル' : 'アミュレット'}</span>
@@ -1619,7 +1621,10 @@ function App({ online }: { online?: {
           }
         }}
       >
-        {card && <CardArtwork cardId={card.id} name={card.name} className="card-artwork--field" />}
+        {card && <>
+          <CardArtwork cardId={card.id} name={card.name} className="card-artwork--field" />
+          <CardRarityFrame rarity={card.rarity} />
+        </>}
         {follower.keywords.includes('stealth') && <span className="stealth-mist" aria-hidden="true">
           <span className="stealth-mist-cloud stealth-mist-cloud--one" />
           <span className="stealth-mist-cloud stealth-mist-cloud--two" />
@@ -1685,7 +1690,10 @@ function App({ online }: { online?: {
               <span className="battle-destruction-flash" />
               <div className={['field-card', `card-element--${card?.element ?? 'none'}`,
                 `card-rarity--${card?.rarity ?? 'bronze'}`].join(' ')}>
-                {card && <CardArtwork cardId={card.id} name={card.name} className="card-artwork--field" />}
+                {card && <>
+                  <CardArtwork cardId={card.id} name={card.name} className="card-artwork--field" />
+                  <CardRarityFrame rarity={card.rarity} />
+                </>}
                 <span className="follower-stats">
                   <b className="stat-attack">{follower.attack}</b>
                   <b className="stat-health">{follower.health}</b>
@@ -1705,6 +1713,7 @@ function App({ online }: { online?: {
               <div className={['field-card','amulet-card',
                 `card-element--${card?.element ?? 'none'}`,
                 `card-rarity--${card?.rarity ?? 'bronze'}`].join(' ')}>
+                {card && <CardRarityFrame rarity={card.rarity} />}
                 <CardArtwork cardId={amulet.cardId} name={card?.name ?? amulet.cardId} className="card-artwork--field" />
                 {followerEmblems(amulet.cardId)}
                 <span className="amulet-countdown" title={`残り${amulet.turnsRemaining}ターン`}>{amulet.turnsRemaining >= 1 && amulet.turnsRemaining <= 20 ? String.fromCharCode(0x2460 + amulet.turnsRemaining - 1) : String(amulet.turnsRemaining)}</span>
@@ -1873,6 +1882,7 @@ function App({ online }: { online?: {
                 >
                   <span>コスト {card.cost}</span>
                   <CardArtwork cardId={card.id} name={card.name} className="card-artwork--mulligan" />
+                  <CardRarityFrame rarity={card.rarity} />
                   <strong>{card.name}</strong>
                   <span>
                     {card.type === 'follower'
@@ -1999,6 +2009,7 @@ function App({ online }: { online?: {
           <div className={`opponent-card-reveal-art card-element--${getCard(playedCardNotice.cardId)?.element ?? 'none'}`}>
             <CardArtwork cardId={playedCardNotice.cardId}
               name={getCard(playedCardNotice.cardId)?.name ?? playedCardNotice.cardId} />
+            <CardRarityFrame rarity={getCard(playedCardNotice.cardId)!.rarity} />
           </div>
           <strong>{getCard(playedCardNotice.cardId)?.name}</strong>
           {playedCardNotice.abilityKind ? <span className="opponent-card-reveal-detail opponent-ability-name">
@@ -2043,6 +2054,7 @@ function App({ online }: { online?: {
                     ? previous.filter(i => i !== index) : [...previous, index])}>
                   <span>コスト {card.cost}</span>
                   <CardArtwork cardId={card.id} name={card.name} className="card-artwork--mulligan" />
+                  <CardRarityFrame rarity={card.rarity} />
                   <strong>{card.name}</strong>
                   <span>{card.type === 'follower' ? `${card.attack} / ${card.health}` : card.type === 'spell' ? 'スペル' : 'アミュレット'}</span>
                   <span>{selected ? '交換する ✓' : 'キープ'}</span>
@@ -2080,6 +2092,7 @@ function App({ online }: { online?: {
             {!(flight.isSelf && flight.cardId) && <div className="battle-draw-card-back"><span>✦</span></div>}
             {flight.isSelf && flight.cardId && <div className="battle-draw-card-front">
               <CardArtwork cardId={flight.cardId} name={getCard(flight.cardId)?.name??''} priority />
+              {getCard(flight.cardId) && <CardRarityFrame rarity={getCard(flight.cardId)!.rarity} />}
               <div className="battle-draw-card-name">{getCard(flight.cardId)?.name}</div>
             </div>}
           </div>
@@ -2451,6 +2464,7 @@ function App({ online }: { online?: {
         <span className="battle-targeting-card-label">対象選択中</span>
         <div className="battle-targeting-card-art">
           <CardArtwork cardId={targetingCard.id} name={targetingCard.name} />
+          <CardRarityFrame rarity={targetingCard.rarity} />
         </div>
         <strong>{targetingCard.name}</strong>
         <small>{selectedAbility ? '元素スキル・爆発' : targetingCard.type === 'spell' ? 'スペル' : 'ファンファーレ'}</small>
@@ -2561,6 +2575,7 @@ function App({ online }: { online?: {
                 {card.cost}
               </span>
               <CardArtwork cardId={card.id} name={card.name} className="card-artwork--hand" />
+              <CardRarityFrame rarity={card.rarity} />
               <strong>{card.name}</strong>
               <ElementIcon element={card.element} size="xs" />
               {card.type === 'follower' ? (

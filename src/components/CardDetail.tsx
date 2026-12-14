@@ -3,6 +3,7 @@ import type { Card, CardEffect, EffectTarget } from '../game/types'
 import { getCardArtwork } from '../data/cardArtwork'
 import { getCardAbilityText, splitCardAbilityLines } from '../data/cardAbilityText'
 import { CardArtwork } from './CardArtwork'
+import { CardRarityFrame } from './CardRarityFrame'
 import { ElementIcon } from './ElementIcon'
 import './CardDetail.css'
 
@@ -80,6 +81,7 @@ export function CardDetail({ card, onClose, onPrevious, onNext, position, total 
     <div className="card-detail-layout">
       <div className="card-detail-art-column">
         <div className={`card-detail-card card-element--${card.element} card-rarity--${card.rarity}`}>
+          <CardRarityFrame rarity={card.rarity} />
           <span className="card-detail-cost" title="プレイに必要なPP">{card.cost}</span>
           <div className="card-detail-name-banner">{card.name}</div>
           <div className="card-detail-portrait">

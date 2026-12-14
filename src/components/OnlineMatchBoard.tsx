@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getCard, needsPlayTarget, needsFriendlyPlayTarget, needsAbilityTarget, needsFriendlyAbilityTarget } from '../game/engine'
 import { CardArtwork } from './CardArtwork'
+import { CardRarityFrame } from './CardRarityFrame'
 import { ElementIcon } from './ElementIcon'
 import { BattleCardTooltip } from './BattleCardTooltip'
 import type { OnlineAction } from '../../server/src/matchActions'
@@ -100,6 +101,7 @@ export function OnlineMatchBoard({ match, pending, onAction }: {
             }}
             onMouseEnter={() => setInspected(f.cardId)} onMouseLeave={() => setInspected(null)}
             onFocus={() => setInspected(f.cardId)} onBlur={() => setInspected(null)}>
+            {card && <CardRarityFrame rarity={card.rarity} />}
             <CardArtwork cardId={f.cardId} name={card?.name ?? f.cardId}/>
             <strong>{card?.name ?? f.cardId}</strong>
             <ElementIcon element={card?.element ?? 'none'} size="xs"/>
@@ -183,6 +185,7 @@ export function OnlineMatchBoard({ match, pending, onAction }: {
             choice?.kind === 'play' && choice.index === i ? 'selected-card' : ''].join(' ')}
           onClick={()=>chooseHand(i)} onMouseEnter={()=>setInspected(id)} onMouseLeave={()=>setInspected(null)}
           onFocus={()=>setInspected(id)} onBlur={()=>setInspected(null)}>
+          {card && <CardRarityFrame rarity={card.rarity} />}
           <span className="card-cost">{card?.cost ?? '?'}</span>
           <CardArtwork cardId={id} name={card?.name ?? id}/>
           <strong>{card?.name ?? id}</strong>
