@@ -1,6 +1,6 @@
 import type { AmuletState, Card, ElementType, Follower } from '../game/types'
 import { CardPreviewArtwork } from './CardPreviewArtwork'
-import { getCardAbilityText } from '../data/cardAbilityText'
+import { getAbilityCostLabel, getCardAbilityText } from '../data/cardAbilityText'
 import { ElementIcon } from './ElementIcon'
 import './BattleCardTooltip.css'
 
@@ -61,11 +61,11 @@ export function BattleCardTooltip({
     {(card.elementalSkill || card.elementalBurst) && <section className="battle-tooltip-section battle-tooltip-abilities">
       <h3>元素能力</h3>
       {card.elementalSkill && <div className="battle-tooltip-ability">
-        <div className="battle-tooltip-ability-heading"><strong>元素スキル：{card.elementalSkill.name}</strong><span>{card.id === 'C083' ? 'コスト：手札1枚' : (card.elementalSkill.ppCost ?? 0) === 0 ? 'コスト：なし' : `PP ${card.elementalSkill.ppCost}`}</span></div>
+        <div className="battle-tooltip-ability-heading"><strong>元素スキル：{card.elementalSkill.name}</strong><span>{getAbilityCostLabel(card, 'skill')}</span></div>
         {abilityText.skill && <p>{abilityText.skill}</p>}
       </div>}
       {card.elementalBurst && <div className="battle-tooltip-ability">
-        <div className="battle-tooltip-ability-heading"><strong>元素爆発：{card.elementalBurst.name}</strong><span>EN {card.elementalBurst.energyCost ?? 0}</span></div>
+        <div className="battle-tooltip-ability-heading"><strong>元素爆発：{card.elementalBurst.name}</strong><span>{getAbilityCostLabel(card, 'burst')}</span></div>
         {abilityText.burst && <p>{abilityText.burst}</p>}
       </div>}
     </section>}

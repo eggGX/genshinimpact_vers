@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card, CardEffect, EffectTarget } from '../game/types'
-import { getCardAbilityText, splitCardAbilityLines } from '../data/cardAbilityText'
+import { getAbilityCostLabel, getCardAbilityText, splitCardAbilityLines } from '../data/cardAbilityText'
 import { getRelatedCards } from '../data/cardRelations'
 import { CardFace } from './CardFace'
 import { CardTile } from './CardTile'
@@ -157,7 +157,7 @@ export function CardDetail({ card: rootCard, onClose, onPrevious, onNext, positi
           {card.elementalSkill && <div className="card-detail-ability">
             <div className="card-detail-ability-title">
               <strong>元素スキル {card.elementalSkill.name}</strong>
-              <span>{card.id === 'C083' ? 'コスト：手札1枚' : (card.elementalSkill.ppCost ?? 0) === 0 ? 'コスト：なし' : `PP ${card.elementalSkill.ppCost}`}</span>
+              <span>{getAbilityCostLabel(card, 'skill')}</span>
             </div>
             {abilityText.skill && <p className="card-detail-ability-description">{abilityText.skill}</p>}
             {!abilityText.skill && card.elementalSkill.effects.length > 0 &&
@@ -170,7 +170,7 @@ export function CardDetail({ card: rootCard, onClose, onPrevious, onNext, positi
           {card.elementalBurst && <div className="card-detail-ability">
             <div className="card-detail-ability-title">
               <strong>元素爆発 {card.elementalBurst.name}</strong>
-              <span>EN {card.elementalBurst.energyCost ?? 0}</span>
+              <span>{getAbilityCostLabel(card, 'burst')}</span>
             </div>
             {abilityText.burst && <p className="card-detail-ability-description">{abilityText.burst}</p>}
             {!abilityText.burst && card.elementalBurst.effects.length > 0 &&

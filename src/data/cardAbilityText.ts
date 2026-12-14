@@ -37,3 +37,16 @@ export function getCardAbilityText(card: Card): CardAbilityText {
   }
   return sections
 }
+
+/** Display only: special costs use rules other than the card's numeric PP/EN fields. */
+export function getAbilityCostLabel(card: Card, kind: 'skill' | 'burst'): string {
+  if (kind === 'skill') {
+    if (!card.elementalSkill) return '—'
+    if (card.id === 'C083') return '手札1枚'
+    const pp = card.elementalSkill.ppCost ?? 0
+    return pp === 0 ? 'コスト：なし' : `PP ${pp}`
+  }
+  if (!card.elementalBurst) return '—'
+  if (card.id === 'C130') return '墓場 10'
+  return `EN ${card.elementalBurst.energyCost ?? 0}`
+}

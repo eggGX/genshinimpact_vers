@@ -31,6 +31,7 @@ import { BattleCardTooltip } from './components/BattleCardTooltip'
 import { ElementIcon } from './components/ElementIcon'
 import { CrestIcons } from './components/CrestIcons'
 import { SavedDeckPicker } from './components/SavedDeckPicker'
+import { getAbilityCostLabel } from './data/cardAbilityText'
 import { loadSavedDecks, persistSavedDecks, type SavedDeck } from './data/savedDecks'
 import { createStarterDeck, validateDeck, type DeckDefinition } from './data/deckRules'
 import { isGuarded } from './game/neutralRules'
@@ -2426,8 +2427,7 @@ function App({ online }: { online?: {
           title={abilityFocusCard?.elementalSkill?.name ?? '元素スキル'}
           onClick={() => { if (abilityFocus) handleUseAbility(abilityFocus, 'skill') }}>
           <span>元素スキル</span>
-          <small>{abilityFocusCard?.elementalSkill
-            ? `PP ${abilityFocusCard.elementalSkill.ppCost ?? 0}` : '—'}</small>
+          <small>{abilityFocusCard ? getAbilityCostLabel(abilityFocusCard, 'skill') : '—'}</small>
         </button>
         {selectedAbility?.kind === 'skill' &&
           currentPlayer.field.some(f => f.instanceId === selectedAbility.followerId && f.cardId === 'C129') && (
@@ -2453,8 +2453,7 @@ function App({ online }: { online?: {
           title={abilityFocusCard?.elementalBurst?.name ?? '元素爆発'}
           onClick={() => { if (abilityFocus) handleUseAbility(abilityFocus, 'burst') }}>
           <span>元素爆発</span>
-          <small>{abilityFocusCard?.elementalBurst
-            ? abilityFocusCard?.id === 'C130' ? '墓場 10' : `EN ${abilityFocusCard.elementalBurst.energyCost ?? 0}` : '—'}</small>
+          <small>{abilityFocusCard ? getAbilityCostLabel(abilityFocusCard, 'burst') : '—'}</small>
         </button>
       </aside>
 

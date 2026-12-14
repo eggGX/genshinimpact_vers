@@ -8,11 +8,21 @@ const vite = await createServer({
 })
 after(async () => { await vite.close() })
 const engine = await vite.ssrLoadModule('/src/game/engine.ts')
-const { getDeckCardPool } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+const { getAbilityCostLabel } = await vite.ssrLoadModule('/src/data/cardAbilityText.ts')
+const { getCard, getDeckCardPool } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
 const { validateProductionCards } = await vite.ssrLoadModule('/src/data/cardValidation.ts')
 const { productionCards } = await vite.ssrLoadModule('/src/data/productionCards.ts')
 const { productionTokens } = await vite.ssrLoadModule('/src/data/productionTokens.ts')
 const { resolveReactionConsequence } = await vite.ssrLoadModule('/src/game/elemental.ts')
+
+test('ability cost labels distinguish special costs, PP, EN, free and absent abilities', () => {
+  assert.equal(getAbilityCostLabel(getCard('C130'), 'burst'), '墓場 10')
+  assert.equal(getAbilityCostLabel(getCard('C083'), 'skill'), '手札1枚')
+  assert.equal(getAbilityCostLabel(getCard('C130'), 'skill'), 'PP 2')
+  assert.equal(getAbilityCostLabel(getCard('C083'), 'burst'), 'EN 3')
+  assert.equal(getAbilityCostLabel(getCard('C050'), 'skill'), 'コスト：なし')
+  assert.equal(getAbilityCostLabel(getCard('C050'), 'burst'), '—')
+})
 
 function game(cardId, pp = 10) {
   const s = engine.createInitialGameState()
