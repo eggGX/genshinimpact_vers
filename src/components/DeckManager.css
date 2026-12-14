@@ -17,3 +17,22 @@
 .deck-manager-savebar small{color:#bbcbd0;font-size:11px;flex-basis:100%;}
 .deck-manager-savebar p{margin:0;color:#ffbd96;font-size:13px;}
 @media(max-width:650px){.deck-manager{padding:0 10px 32px;}.deck-manager-heading{align-items:stretch;}.deck-manager-savebar{top:0;margin:0 8px;padding:12px;}.deck-manager-savebar input{max-width:none;}}
+
+.deck-manager-card .deck-review-button,.deck-manager-savebar button:not(:disabled){
+  background:linear-gradient(140deg,#436c62,#244a48);border-color:#c7bd83;
+}
+.deck-manager-draft-count{font-size:13px;color:#f5d996;white-space:nowrap;}
+.deck-discard-check{
+  flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;
+  background:#352922;border-radius:7px;color:#ffe3b7;font-size:13px;
+}
+.deck-discard-check button{min-height:36px;padding:5px 8px;}
+@media(max-width:650px){
+  .deck-manager-savebar{gap:6px 9px;}
+  .deck-manager-savebar label{font-size:12px;}
+  .deck-manager-savebar input{min-width:0;padding:8px;}
+  .deck-manager-savebar > button{padding:8px 10px;}
+}
+@media(max-width:350px){
+  .deck-manager-grid{grid-template-columns:minmax(0,1fr);}
+}

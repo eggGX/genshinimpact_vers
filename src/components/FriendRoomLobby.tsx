@@ -20,10 +20,11 @@ function saveActiveRoom(code: string | null) {
   } catch { /* Browsers with disabled storage still support a live session. */ }
 }
 
-export function FriendRoomLobby({ onBack, deck, onEditDeck, savedDecks, onSelectSavedDeck, renderOnlineBattle }: {
+export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedDecks, onSelectSavedDeck, renderOnlineBattle }: {
   onBack: () => void
   deck: DeckDefinition
   onEditDeck: () => void
+  onReviewDeck: () => void
   savedDecks: SavedDeck[]
   onSelectSavedDeck: (deck: DeckDefinition) => void
   renderOnlineBattle: (match: OnlineMatchView, pending: boolean, onAction: (action: OnlineAction) => void, onMulligan: (indices: number[]) => void, onLeave: () => void) => ReactNode
@@ -264,6 +265,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, savedDecks, onSelect
           <p className="friend-deck-privacy">準備完了時にデッキを自分専用の非公開領域へ登録します。相手には公開されません。</p>
           {deckErrors.length > 0 && <p className="friend-room-error">{deckErrors[0]}</p>}
           <SavedDeckPicker savedDecks={savedDecks} disabled={pending || Boolean(myReady)} onSelect={onSelectSavedDeck} />
+          <button type="button" onClick={onReviewDeck}>今のデッキを確認</button>
           <button type="button" disabled={pending || Boolean(myReady)}
             onClick={onEditDeck}>その場で作成・編集</button>
         </div>

@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { DeckBuilder } from './DeckBuilder'
+import { DeckReviewDialog } from './DeckReviewDialog'
 import { ElementIcon } from './ElementIcon'
-import { validateDeck, type DeckDefinition } from '../data/deckRules'
+import { DECK_SIZE, validateDeck, type DeckDefinition } from '../data/deckRules'
 import { copyDeck, type SavedDeck } from '../data/savedDecks'
 import './DeckManager.css'
 
@@ -22,23 +23,36 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
   const [message, setMessage] = useState('')
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
-  const startNew = () => {
-    setEditingId(null)
-    setDraft(freshDeck())
-    setName('')
+  const [reviewId, setReviewId] = useState<string | null>(null)
+  const [savedNotice, setSavedNotice] = useState('')
+  const [discardPending, setDiscardPending] = useState(false)
+  const baseline = useRef('')
+  const reviewing = savedDecks.find(deck => deck.id === reviewId)
+
+  const openEditor = (deck: DeckDefinition, deckName: string, id: string | null) => {
+    setEditingId(id)
+    const next = copyDeck(deck)
+    setDraft(next)
+    setName(deckName)
     setMessage('')
+    setDiscardPending(false)
+    baseline.current = JSON.stringify([deckName, next])
   }
-  const startEdit = (saved: SavedDeck) => {
-    setEditingId(saved.id)
-    setDraft(copyDeck(saved.deck))
-    setName(saved.name)
-    setMessage('')
-  }
+  const startNew = () => openEditor(freshDeck(), '', null)
+  const startEdit = (saved: SavedDeck) => openEditor(saved.deck, saved.name, saved.id)
   const startCopy = (saved: SavedDeck) => {
-    setEditingId(null)
-    setDraft(copyDeck(saved.deck))
-    setName(saved.name + '（コピー）')
+    const suffix = '（コピー）'
+    openEditor(saved.deck, saved.name.slice(0, 40 - suffix.length) + suffix, null)
+  }
+  const closeEditor = () => {
+    setDraft(null)
     setMessage('')
+    setDiscardPending(false)
+    setEditingId(null)
+  }
+  const requestCloseEditor = () => {
+    if (baseline.current !== JSON.stringify([name, draft])) setDiscardPending(true)
+    else closeEditor()
   }
 
   const saveDraft = () => {
@@ -58,32 +72,37 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
     onChange(editingId
       ? savedDecks.map(deck => deck.id === editingId ? saved : deck)
       : [...savedDecks, saved])
-    setDraft(null)
-    setMessage('')
-    setEditingId(null)
+    setSavedNotice(editingId ? '変更を保存しました。' : 'デッキを登録しました。')
+    setReviewId(id)
+    closeEditor()
   }
 
-  if (draft) return <div className="game">
-    <div className="deck-manager-savebar" role="region" aria-label="デッキ保存">
-      <label htmlFor="saved-deck-name">デッキ名</label>
-      <input id="saved-deck-name" type="text" maxLength={40} value={name}
-        onChange={event => { setName(event.target.value); setMessage('') }}
-        placeholder="例：炎水蒸発デッキ" />
-      <button type="button" onClick={saveDraft} disabled={validateDeck(draft).length > 0 || !name.trim()}>
-        {editingId ? '変更を保存' : 'このデッキを登録'}
-      </button>
-      {message && <p role="alert">{message}</p>}
-      {validateDeck(draft).length > 0 && <small>{validateDeck(draft)[0]}</small>}
-      <small>デッキはこのブラウザに保存されます。編集内容は「保存」時に確定します。</small>
+  if (draft) {
+    const errors = validateDeck(draft)
+    return <div className="game">
+      <div className="deck-manager-savebar" role="region" aria-label="デッキ保存">
+        <label htmlFor="saved-deck-name">デッキ名</label>
+        <input id="saved-deck-name" type="text" maxLength={40} value={name}
+          onChange={event => { setName(event.target.value); setMessage('') }}
+          placeholder="例：炎水蒸発デッキ" />
+        <strong className="deck-manager-draft-count">{draft.cards.length} / {DECK_SIZE}枚</strong>
+        <button type="button" onClick={saveDraft} disabled={errors.length > 0 || !name.trim()}>
+          {editingId ? '変更を保存' : 'このデッキを登録'}
+        </button>
+        {message
+          ? <small role="alert">{message}</small>
+          : <small>{errors[0] ?? (name.trim() ? '保存すると、このブラウザに登録されます。' : '保存するにはデッキ名を入力してください。')}</small>}
+        {discardPending && <div className="deck-discard-check" role="alert">
+          <span>未保存の変更があります。</span>
+          <button type="button" onClick={closeEditor}>変更を破棄して戻る</button>
+          <button type="button" onClick={() => setDiscardPending(false)}>編集を続ける</button>
+        </div>}
+      </div>
+      <DeckBuilder title={name.trim() || '作成中のデッキ'} heading={editingId ? '登録デッキを編集' : '新規デッキを登録'}
+        deck={draft} onChange={next => { setDraft(next); setMessage('') }} onBack={requestCloseEditor}
+        backLabel="デッキ管理に戻る" />
     </div>
-
-    <DeckBuilder
-      title={editingId ? '登録済みデッキ' : '新規デッキ'}
-      deck={draft}
-      onChange={setDraft}
-      onBack={() => { setDraft(null); setMessage('') }}
-    />
-  </div>
+  }
 
   return <div className="game">
     <header className="game-header">
@@ -108,6 +127,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
             </div>
             <p>カード {saved.deck.cards.length}枚 · {validateDeck(saved.deck).length ? '要修正' : '使用可能'}</p>
             <div className="deck-manager-actions">
+              <button type="button" className="deck-review-button" onClick={() => { setSavedNotice(''); setReviewId(saved.id) }}>内容を確認</button>
               <button type="button" onClick={() => startEdit(saved)}>編集</button>
               <button type="button" onClick={() => startCopy(saved)}>複製</button>
               {deleteId === saved.id
@@ -121,5 +141,8 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
           </section>)}</div>}
       <p className="deck-manager-storage-note">※ ブラウザ内保存のため、別の端末・ブラウザには自動で同期されません。閲覧データを削除すると登録デッキも消える場合があります。</p>
     </main>
+    {reviewing && <DeckReviewDialog name={reviewing.name} deck={reviewing.deck} notice={savedNotice}
+      onClose={() => { setReviewId(null); setSavedNotice('') }}
+      onEdit={() => { setSavedNotice(''); startEdit(reviewing) }} />}
   </div>
 }

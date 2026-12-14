@@ -41,6 +41,7 @@ import type { OnlineAction } from '../server/src/matchActions'
 /** Heavy screens and PixiJS load only when actually displayed. */
 const CardLibrary = lazy(() => import('./components/CardLibrary').then(module => ({ default: module.CardLibrary })))
 const DeckBuilder = lazy(() => import('./components/DeckBuilder').then(module => ({ default: module.DeckBuilder })))
+const DeckReviewDialog = lazy(() => import('./components/DeckReviewDialog').then(module => ({ default: module.DeckReviewDialog })))
 const DeckManager = lazy(() => import('./components/DeckManager').then(module => ({ default: module.DeckManager })))
 const FriendRoomLobby = lazy(() => import('./components/FriendRoomLobby').then(module => ({ default: module.FriendRoomLobby })))
 const PixiBattleOverlay = lazy(() => import('./pixi/PixiBattleOverlay').then(module => ({ default: module.PixiBattleOverlay })))
@@ -304,6 +305,7 @@ function App({ online }: { online?: {
   const [savedDecks, setSavedDecks] = useState<SavedDeck[]>(loadSavedDecks)
   const [decks, setDecks] = useState<BothDecks>(loadDecks)
   const [editingPlayer, setEditingPlayer] = useState<0 | 1 | null>(null)
+  const [reviewingPlayer, setReviewingPlayer] = useState<0 | 1 | null>(null)
   const [matchStarted, setMatchStarted] = useState(false)
   const [playback, setPlayback] = useState<{ frames: PresentationFrame[], index: number, playedCard?: BattleNotice, attackerId?: string, attackTargetId?: string } | null>(null)
   const [playedCardNotice, setPlayedCardNotice] = useState<BattleNotice | null>(null)
@@ -1740,11 +1742,14 @@ function App({ online }: { online?: {
       <div style={{ display: editingPlayer !== null ? 'none' : undefined }}>
         <Suspense fallback={<div role="status">フレンド対戦を読み込み中…</div>}>
         <FriendRoomLobby onBack={() => setShowFriendLobby(false)}
-          deck={decks[0]} onEditDeck={() => setEditingPlayer(0)}
+          deck={decks[0]} onEditDeck={() => setEditingPlayer(0)} onReviewDeck={() => setReviewingPlayer(0)}
           savedDecks={savedDecks} onSelectSavedDeck={deck => updateDeck(0, deck)}
           renderOnlineBattle={(match, pending, onAction, onMulligan, onLeave) => <App online={{match,pending,onAction,onMulligan,onLeave}} />} />
         </Suspense>
       </div>
+      {reviewingPlayer !== null && <Suspense fallback={null}><DeckReviewDialog
+        name="フレンド対戦：自分のデッキ" deck={decks[reviewingPlayer]} onClose={() => setReviewingPlayer(null)}
+      /></Suspense>}
       {editingPlayer !== null && <Suspense fallback={<div role="status">デッキ編集を読み込み中…</div>}><DeckBuilder
         title="フレンド対戦：自分のデッキ"
         deck={decks[editingPlayer]}
@@ -1802,6 +1807,7 @@ function App({ online }: { online?: {
               : <p className="deck-setup-warning">{errors[index][0]}</p>}
             <div className="deck-setup-choices">
               <SavedDeckPicker savedDecks={savedDecks} onSelect={chosen => updateDeck(index as 0 | 1, chosen)} />
+              <button type="button" onClick={() => setReviewingPlayer(index as 0 | 1)}>今のデッキを確認</button>
               <button type="button" onClick={() => setEditingPlayer(index as 0 | 1)}>
                 その場で作成・編集
               </button>
@@ -1816,6 +1822,11 @@ function App({ online }: { online?: {
           フレンド対戦（ルーム作成・参加）
         </button>
         <p className="deck-setup-note">対戦用デッキの編集内容と登録済みデッキは、このブラウザ内にそれぞれ保存されます。対戦開始後は再度デッキ選択画面に戻れます。</p>
+        {reviewingPlayer !== null && <Suspense fallback={null}><DeckReviewDialog
+          name={reviewingPlayer === 0 ? '空（自分）のデッキ' : '蛍（CPU）のデッキ'}
+          deck={decks[reviewingPlayer]} onClose={() => setReviewingPlayer(null)}
+          onEdit={() => { setEditingPlayer(reviewingPlayer); setReviewingPlayer(null) }}
+        /></Suspense>}
       </main>
     </div>
   }

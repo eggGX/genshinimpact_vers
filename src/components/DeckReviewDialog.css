@@ -1,0 +1,56 @@
+.deck-review-dialog {
+  width:min(860px, calc(100% - 24px));
+  max-width:none;
+  max-height:min(90dvh, 920px);
+  box-sizing:border-box;
+  padding:0;
+  border:1px solid #b9a173;
+  border-radius:15px;
+  background:#132b38;
+  color:#f5ead4;
+  font:inherit;
+  box-shadow:0 18px 60px #000b;
+}
+.deck-review-dialog[open]{display:flex;flex-direction:column;}
+.deck-review-dialog::backdrop{background:#071421cc;}
+.deck-review-header,.deck-review-footer{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:14px 18px;background:#142d3c;flex:none;
+}
+.deck-review-header{border-bottom:1px solid #756a4f;}
+.deck-review-header > div{min-width:0;}
+.deck-review-header p{margin:0 0 4px;color:#dfc68d;font-size:12px;}
+.deck-review-header h2{margin:0;overflow-wrap:anywhere;font-size:clamp(18px,4vw,25px);}
+.deck-review-dialog button{
+  flex:none;min-height:42px;padding:7px 14px;border:1px solid #bda56e;border-radius:8px;
+  background:#254658;color:#fff1d7;font:inherit;cursor:pointer;
+}
+.deck-review-footer{justify-content:flex-end;border-top:1px solid #756a4f;}
+.deck-review-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:16px 18px;}
+.deck-review-notice{padding:9px 12px;background:#244338;border-radius:8px;color:#cdf9de;}
+.deck-review-summary{padding:14px;border:1px solid #6e7463;border-radius:10px;background:#102431;}
+.deck-review-summary-head,.deck-review-elements,.deck-review-types{
+  display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;
+}
+.deck-review-summary-head > strong{font-size:20px;}
+.deck-review-ready{color:#a7f1c3;}
+.deck-review-incomplete,.deck-review-issue{color:#f7cd9c;}
+.deck-review-elements{margin-inline-start:auto;color:#ddd0b6;}
+.deck-review-types{margin-top:10px;color:#d3e1e0;font-size:13px;}
+.deck-review-types > span{padding:3px 8px;background:#213d4b;border-radius:5px;}
+.deck-review-curve h3,.deck-review-card-section h3{margin:14px 0 9px;font-size:15px;color:#f0d499;}
+.deck-review-curve ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px 18px;}
+.deck-review-curve li{display:grid;grid-template-columns:36px 1fr 36px;gap:6px;align-items:center;font-size:12px;}
+.deck-review-bar{height:7px;background:#243e4d;border-radius:8px;overflow:hidden;}
+.deck-review-bar i{display:block;height:100%;background:#ddbb72;border-radius:inherit;}
+.deck-review-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,100px),1fr));gap:12px;}
+.deck-review-card{position:relative;isolation:isolate;min-width:0;}
+.deck-review-card-count{
+  position:absolute;z-index:4;top:4px;right:4px;padding:2px 5px;border-radius:4px;
+  border:1px solid #c8a976;background:#132838;color:#fff5d9;font-size:12px;font-weight:800;
+}
+@media(max-width:550px){
+  .deck-review-header,.deck-review-footer,.deck-review-scroll{padding:12px;}
+  .deck-review-elements{margin-inline-start:0;}
+  .deck-review-curve ol{grid-template-columns:1fr;}
+}

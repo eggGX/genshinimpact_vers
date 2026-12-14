@@ -61,3 +61,21 @@ test('local and online setup both expose saved deck selection', () => {
   assert.match(app, /persistSavedDecks\(savedDecks\)/)
   assert.match(lobby, /disabled=\{pending \|\| Boolean\(myReady\)\}/)
 })
+
+test('read-only review counts copies and uses the same amulet card faces as the editor', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { DeckReviewDialog } = await vite.ssrLoadModule('/src/components/DeckReviewDialog.tsx')
+  const deck = { elements: ['hydro'], cards: ['C118', 'C118', 'C001'] }
+  const html = renderToStaticMarkup(React.createElement(DeckReviewDialog,{
+    name:'確認用デッキ',deck,onClose:()=>{},
+  }))
+  assert.match(html,/3 \/ 40枚/)
+  assert.match(html,/フォロワー 1/)
+  assert.match(html,/アミュレット 2/)
+  assert.match(html,/採用カード <small>（2種類）/)
+  assert.match(html,/class="deck-review-card-count">×2/)
+  assert.match(html,/\/card-frames\/amulet\/silver.png/)
+  assert.doesNotMatch(html,/このデッキを編集/)
+  assert.deepEqual(deck.cards,['C118','C118','C001'])
+})

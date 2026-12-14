@@ -46,9 +46,10 @@ interface Props {
   onNext?: () => void
   position: number
   total: number
+  closeLabel?: string
 }
 
-export function CardDetail({ card, onClose, onPrevious, onNext, position, total }: Props) {
+export function CardDetail({ card, onClose, onPrevious, onNext, position, total, closeLabel = 'カード一覧へ戻る' }: Props) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -73,7 +74,7 @@ export function CardDetail({ card, onClose, onPrevious, onNext, position, total 
   return <section className="card-detail-view" aria-label={`${card.name}のカード詳細`}>
     <header className="card-detail-header">
       <div className="card-detail-breadcrumb"><span>COLLECTION</span><span className="card-detail-breadcrumb-separator">◇</span><strong>カード詳細</strong></div>
-      <button type="button" className="card-detail-close" onClick={onClose}>〈 カード一覧へ戻る</button>
+      <button type="button" className="card-detail-close" onClick={onClose}>〈 {closeLabel}</button>
     </header>
 
     <div className="card-detail-layout">

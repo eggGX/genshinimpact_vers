@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CardTile } from './CardTile'
+import { CardDetail } from './CardDetail'
+import { DeckReviewDialog } from './DeckReviewDialog'
 import { BattleCardTooltip } from './BattleCardTooltip'
 import { ElementIcon } from './ElementIcon'
 import { productionCards } from '../data/productionCards'
+import type { Card } from '../game/types'
 import {
   DECK_SIZE, MAX_CARD_COPIES, MAX_DECK_ELEMENTS, SELECTABLE_ELEMENTS,
   getDeckCard, validateDeck, type DeckDefinition, type PlayableElement,
@@ -19,11 +22,33 @@ interface Props {
   deck: DeckDefinition
   onChange: (deck: DeckDefinition) => void
   onBack: () => void
+  backLabel?: string
+  heading?: string
 }
 
-export function DeckBuilder({title,deck,onChange,onBack}:Props) {
+function DeckCardDetail({card,onClose}:{card:Card;onClose:()=>void}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node) return
+    if (!node.open) node.showModal()
+    return () => node.close()
+  }, [])
+  return <dialog ref={ref} className="card-detail-overlay deck-editor-card-dialog" aria-label={`${card.name}のカード詳細`}
+    onCancel={event => { event.preventDefault(); onClose() }}>
+    <CardDetail card={card} position={1} total={1} closeLabel="デッキ編集に戻る" onClose={onClose} />
+  </dialog>
+}
+
+export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ選択に戻る',heading = `${title}のデッキ編集`}:Props) {
   const [search,setSearch] = useState('')
   const [elementFilter,setElementFilter] = useState('all')
+  const [costFilter,setCostFilter] = useState('all')
+  const [onlySelected,setOnlySelected] = useState(false)
+  const [mobilePane,setMobilePane] = useState<'pool' | 'deck'>('pool')
+  const [reviewOpen,setReviewOpen] = useState(false)
+  const [detailCard,setDetailCard] = useState<Card | null>(null)
+  const [removingElement,setRemovingElement] = useState<PlayableElement | null>(null)
   const [hoveredCardId,setHoveredCardId] = useState<string | null>(null)
   const [tooltipPosition,setTooltipPosition] = useState({left:0,top:0})
   const showCardTooltip = (id:string,x:number,y:number) => {
@@ -37,23 +62,39 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
   const counts = new Map<string,number>()
   for(const id of deck.cards)counts.set(id,(counts.get(id)??0)+1)
   const errors = validateDeck(deck)
-  const available = productionCards
-    .filter(c => c.implementationStatus === 'playable' && !c.token &&
-      (c.element === 'none' || deck.elements.includes(c.element as PlayableElement)))
+  const eligible = productionCards.filter(c => c.implementationStatus === 'playable' && !c.token &&
+    (c.element === 'none' || deck.elements.includes(c.element as PlayableElement)))
+  const costs = [...new Set(eligible.map(c => c.cost))].sort((a,b) => a-b)
+  const available = eligible
     .filter(c => elementFilter === 'all' || c.element === elementFilter)
+    .filter(c => costFilter === 'all' || String(c.cost) === costFilter)
+    .filter(c => !onlySelected || counts.has(c.id))
     .filter(c => !search.trim() || (c.name + ' ' + c.id + ' ' + c.description)
       .toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
     .sort((a,b) => a.cost - b.cost || a.id.localeCompare(b.id))
 
+  const removeElement = (element: PlayableElement) => {
+    onChange({elements:deck.elements.filter(e=>e!==element),
+      cards:deck.cards.filter(id=>getDeckCard(id)?.element!==element)})
+    if(elementFilter===element)setElementFilter('all')
+    setCostFilter('all')
+    setRemovingElement(null)
+  }
   const toggleElement=(element:PlayableElement) => {
     if(deck.elements.includes(element)) {
-      onChange({elements:deck.elements.filter(e=>e!==element),
-        cards:deck.cards.filter(id=>getDeckCard(id)?.element!==element)})
-      if(elementFilter===element)setElementFilter('all')
+      if (deck.cards.some(id=>getDeckCard(id)?.element===element)) setRemovingElement(element)
+      else removeElement(element)
       return
     }
     if(deck.elements.length>=MAX_DECK_ELEMENTS)return
+    setRemovingElement(null)
     onChange({...deck,elements:[...deck.elements,element]})
+  }
+  const resetFilters = () => {
+    setSearch('')
+    setElementFilter('all')
+    setCostFilter('all')
+    setOnlySelected(false)
   }
 
   const add=(id:string) => {
@@ -72,10 +113,13 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
   return <main className="deck-builder">
     <header className="deck-builder-header">
       <div>
-        <h1>{title}のデッキ編集</h1>
+        <h1>{heading}</h1>
         <p>40枚・同名3枚まで・最大3元素。無元素はどのデッキにも採用できます。</p>
       </div>
-      <button type="button" onClick={onBack}>デッキ選択に戻る</button>
+      <div className="deck-builder-header-actions">
+        <button type="button" className="deck-edit-review-button" onClick={() => setReviewOpen(true)}>内容を確認</button>
+        <button type="button" onClick={onBack}>{backLabel}</button>
+      </div>
     </header>
 
     <section className="deck-element-section" aria-label="使用する元素">
@@ -89,10 +133,19 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
           <ElementIcon element={element} size="sm" withLabel /> {deck.elements.includes(element)?'✓':''}
         </button>)}
       </div>
-      <p className="deck-help">元素を外すと、その元素のカードもデッキから取り除きます。1〜2元素でも構築できます。</p>
+      <p className="deck-help">1〜2元素でも構築できます。採用カードがある元素を外すときは、取り除く枚数を確認できます。</p>
+      {removingElement && <div className="deck-element-confirm" role="alert">
+        <span>{names[removingElement]}元素と、採用中の{deck.cards.filter(id=>getDeckCard(id)?.element===removingElement).length}枚を外しますか？</span>
+        <button type="button" onClick={() => removeElement(removingElement)}>元素とカードを外す</button>
+        <button type="button" onClick={() => setRemovingElement(null)}>キャンセル</button>
+      </div>}
     </section>
 
-    <div className="deck-builder-columns">
+    <nav className="deck-editor-pane-switch" aria-label="編集の表示切り替え">
+      <button type="button" aria-pressed={mobilePane === 'pool'} onClick={() => setMobilePane('pool')}>カードを追加</button>
+      <button type="button" aria-pressed={mobilePane === 'deck'} onClick={() => setMobilePane('deck')}>現在のデッキ {deck.cards.length}/{DECK_SIZE}</button>
+    </nav>
+    <div className="deck-builder-columns" data-mobile-pane={mobilePane}>
       <section className="deck-pool" aria-label="カード候補">
         <h2>カードを追加</h2>
         <div className="deck-filter-controls">
@@ -100,20 +153,33 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
             <input type="search" value={search} onChange={e=>setSearch(e.target.value)}
               placeholder="カード名・ID・能力を検索"/>
           </label>
-          <label>元素で絞り込み
+          <label>元素
             <select value={elementFilter} onChange={e=>setElementFilter(e.target.value)}>
               <option value="all">選択した元素＋無元素</option>
               <option value="none">無元素</option>
               {deck.elements.map(e=><option key={e} value={e}>{names[e]}</option>)}
             </select>
           </label>
+          <label>PPコスト
+            <select value={costFilter} onChange={e=>setCostFilter(e.target.value)}>
+              <option value="all">すべて</option>
+              {costs.map(cost=><option key={cost} value={cost}>{cost} PP</option>)}
+            </select>
+          </label>
         </div>
-        <p className="deck-pool-guide">カードをクリックして追加 ／ 右クリックで1枚外す ／ マウスを合わせて能力確認</p>
+        <div className="deck-filter-actions">
+          <button type="button" aria-pressed={onlySelected} onClick={()=>setOnlySelected(value=>!value)}>採用済みのみ</button>
+          {(search || elementFilter !== 'all' || costFilter !== 'all' || onlySelected) &&
+            <button type="button" onClick={resetFilters}>絞り込みを解除</button>}
+          <span aria-live="polite">{available.length}種類</span>
+        </div>
+        <p className="deck-pool-guide">カードを選ぶと追加できます。［−］で外し、［詳細］で能力を確認できます。</p>
         <div className="deck-card-pool">
           {available.map(card=>{
             const count=counts.get(card.id)??0
             const enabled=deck.cards.length<DECK_SIZE&&count<MAX_CARD_COPIES
-            return <button key={card.id} type="button"
+            return <div key={card.id} className="deck-pool-entry">
+            <button type="button"
               className={['deck-card-tile',count>0?'deck-card-tile--included':''].filter(Boolean).join(' ')}
               disabled={!enabled && count===0}
               aria-label={`${card.name}：採用${count}枚、左クリックで追加、右クリックで削除`}
@@ -129,13 +195,25 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
               <CardTile card={card} />
               {count > 0 && <span className="deck-tile-count" aria-hidden="true">×{count}</span>}
             </button>
+            <div className="deck-pool-controls">
+              <button type="button" aria-label={`${card.name}を1枚外す（候補）`}
+                disabled={count===0} onClick={()=>remove(card.id)}>−</button>
+              <button type="button" aria-label={`${card.name}の詳細`}
+                onClick={()=>{setHoveredCardId(null);setDetailCard(card)}}>詳細</button>
+              <button type="button" aria-label={`${card.name}を1枚追加`}
+                disabled={!enabled} onClick={()=>add(card.id)}>＋</button>
+            </div>
+            </div>
           })}
           {available.length===0&&<p className="deck-pool-empty">該当するカードはありません。</p>}
         </div>
       </section>
 
       <section className="deck-selected" aria-label="現在のデッキ">
-        <h2>デッキ {deck.cards.length} / {DECK_SIZE}枚</h2>
+        <div className="deck-selected-heading">
+          <h2>デッキ {deck.cards.length} / {DECK_SIZE}枚</h2>
+          <button type="button" onClick={()=>setReviewOpen(true)}>内容を確認</button>
+        </div>
         <div className="deck-progress" role="progressbar"
           aria-label="デッキ枚数" aria-valuenow={deck.cards.length} aria-valuemin={0}
           aria-valuemax={DECK_SIZE}>
@@ -154,10 +232,11 @@ export function DeckBuilder({title,deck,onChange,onBack}:Props) {
           </div>)}
           {entries.length===0&&<p>カードを追加してください。</p>}
         </div>
-        <button type="button" className="deck-builder-back" onClick={onBack}>デッキ選択に戻る</button>
       </section>
     </div>
-    {hoveredCardId && getDeckCard(hoveredCardId) && <div className="deck-hover-tooltip"
+    {reviewOpen && <DeckReviewDialog name={title} deck={deck} onClose={() => setReviewOpen(false)} />}
+    {detailCard && <DeckCardDetail card={detailCard} onClose={()=>setDetailCard(null)} />}
+    {!reviewOpen && !detailCard && hoveredCardId && getDeckCard(hoveredCardId) && <div className="deck-hover-tooltip"
       style={{left:tooltipPosition.left,top:tooltipPosition.top}}>
       <BattleCardTooltip card={getDeckCard(hoveredCardId)!} ownerLabel="カード候補" />
     </div>}
