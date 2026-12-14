@@ -100,7 +100,7 @@ export function CardDetail({ card: rootCard, onClose, onPrevious, onNext, positi
 
     <div className="card-detail-layout">
       <div className="card-detail-art-column">
-        <CardFace card={card} />
+        <CardFace card={card} fullSize />
         {relatedCards.length > 0 && <section className="card-detail-related" aria-label="関連カード">
           <h2>関連カード</h2>
           <div className="card-detail-related-grid">
