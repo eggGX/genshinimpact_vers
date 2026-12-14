@@ -33,9 +33,11 @@ test('card images decode asynchronously and offscreen catalogue entries avoid re
 })
 
 
-test('catalogue and detail use the same face with the title above the artwork', () => {
+test('catalogue and detail share an unobstructed face with an accessible name', () => {
   const detail = read('src/components/CardDetail.tsx')
   assert.match(library, /<CardFace card=\{card\} \/>/)
   assert.match(detail, /<CardFace card=\{card\} \/>/)
-  assert.ok(face.indexOf('className="card-face-name"') < face.indexOf('className="card-face-portrait"'))
+  assert.match(face, /className="card-face-accessible-name">\{card.name\}/)
+  assert.doesNotMatch(face, /className="card-face-name"/)
+  assert.match(read('src/components/CardFace.css'), /\.card-face-accessible-name\s*\{[^}]*clip-path:\s*inset\(50%\)/)
 })

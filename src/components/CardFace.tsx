@@ -11,7 +11,7 @@ export function CardFace({ card }: { card: Card }) {
     <span className="card-face">
       <CardRarityFrame rarity={card.rarity} element={card.element} />
       <span className="card-face-cost" title="プレイに必要なPP">{card.cost}</span>
-      <strong className="card-face-name" title={card.name}>{card.name}</strong>
+      <span className="card-face-accessible-name">{card.name}</span>
       <span className="card-face-portrait">
         {getCardArtwork(card.id)
           ? <CardArtwork cardId={card.id} name={card.name} />

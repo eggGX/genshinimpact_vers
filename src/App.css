@@ -3090,13 +3090,6 @@
   max-height:none;
 }
 
-.game.game--battle-fit .hand-card--framed .card-face-name {
-  width:auto;
-  padding:1cqw 2cqw;
-  font-size:clamp(7px, 5.8cqw, 14px);
-  text-wrap:wrap;
-}
-
 /* Framed field pieces keep the live stats, countdown, and attack highlights. */
 .game.game--battle-fit .field-card:has(> .card-rarity-frame) {
   width:100%;

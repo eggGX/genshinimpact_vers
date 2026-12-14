@@ -13,7 +13,7 @@
   width: 100%;
   box-sizing: border-box;
   aspect-ratio: 3 / 4;
-  padding: 14.2cqw 4.5cqw 3.8cqw;
+  padding: 0 4.5cqw 3.8cqw;
   border-radius: 5%;
   overflow: hidden;
   background: linear-gradient(155deg, #293b4a, #101f30);
@@ -21,25 +21,14 @@
   box-shadow: 0 3cqw 6cqw #0007;
 }
 
-.card-face-name {
-  position: relative;
-  z-index: 2;
-  align-self: stretch;
-  margin-inline: 3.5cqw;
-  min-height: 8.5cqw;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  padding: 1cqw 2cqw;
-  border: max(1px, .32cqw) solid #c7b184aa;
-  border-radius: 2.6cqw;
-  background: linear-gradient(100deg, #263848ec, #172433f5 70%, #263848ec);
-  font-size: clamp(9px, 4.35cqw, 17px);
-  font-weight: 800;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  text-align: center;
-  text-shadow: 0 1px 3px #000a;
+/* Keep the card identifiable to screen readers without covering the art. */
+.card-face-accessible-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .card-face-cost {
