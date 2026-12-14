@@ -47,3 +47,10 @@
 .amulet-art-mask {
   clip-path: polygon(9% 1.9%, 91% 1.9%, 98% 7.5%, 98% 92.5%, 91% 98%, 9% 98%, 2% 92.5%, 2% 7.5%);
 }
+
+/* The standard Legendary PNG has more transparent padding than other
+   rarities. Tuck the art under its rim without resizing or clipping the
+   frame, its ornaments, or the badges. Amulets use their own mask above. */
+:has(> .card-rarity-frame[src$="/card-frames/legendary.png"]) > :is(.card-face-portrait, .card-artwork) {
+  clip-path: inset(1.1% 1.25% round 6% / 4.5%);
+}
