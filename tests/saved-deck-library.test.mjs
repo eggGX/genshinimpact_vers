@@ -79,3 +79,13 @@ test('read-only review counts copies and uses the same amulet card faces as the 
   assert.doesNotMatch(html,/このデッキを編集/)
   assert.deepEqual(deck.cards,['C118','C118','C001'])
 })
+
+test('leaving a dirty draft opens a modal and only dirty drafts guard browser navigation', () => {
+  const manager = asSource('src/components/DeckManager.tsx')
+  assert.match(manager, /if \(hasUnsavedChanges\) setDiscardPending\(true\)/)
+  assert.match(manager, /if \(!hasUnsavedChanges\) return[\s\S]*addEventListener\('beforeunload', warnBeforeLeaving\)/)
+  assert.match(manager, /removeEventListener\('beforeunload', warnBeforeLeaving\)/)
+  assert.match(manager, /node\.showModal\(\)/)
+  assert.match(manager, /safeButton\.current\?\.focus\(\)/)
+  assert.match(manager, /onCancel=\{event => \{ event\.preventDefault\(\); finish\(onContinue\)/)
+})

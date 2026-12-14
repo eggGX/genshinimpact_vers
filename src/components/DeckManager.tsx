@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { DeckBuilder } from './DeckBuilder'
 import { DeckReviewDialog } from './DeckReviewDialog'
 import { ElementIcon } from './ElementIcon'
@@ -16,6 +16,42 @@ function freshDeck(): DeckDefinition {
   return { elements: [], cards: [] }
 }
 
+function DiscardDeckDialog({ editing, onDiscard, onContinue }: {
+  editing: boolean
+  onDiscard: () => void
+  onContinue: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const safeButton = useRef<HTMLButtonElement>(null)
+  const titleId = useId()
+  const messageId = useId()
+
+  useEffect(() => {
+    const node = dialog.current
+    if (!node) return
+    if (!node.open) node.showModal()
+    safeButton.current?.focus()
+    return () => node.close()
+  }, [])
+
+  const finish = (action: () => void) => {
+    dialog.current?.close()
+    action()
+  }
+
+  return <dialog className="deck-discard-dialog" ref={dialog} aria-labelledby={titleId} aria-describedby={messageId}
+    onCancel={event => { event.preventDefault(); finish(onContinue) }}>
+    <h2 id={titleId}>保存せずに戻りますか？</h2>
+    <p id={messageId}>{editing
+      ? '今回の変更は破棄され、最後に保存した内容が残ります。'
+      : 'まだ登録されていないため、作成中のデッキは失われます。'}</p>
+    <div className="deck-discard-actions">
+      <button type="button" ref={safeButton} onClick={() => finish(onContinue)}>編集を続ける</button>
+      <button type="button" className="deck-discard-confirm" onClick={() => finish(onDiscard)}>保存せずに戻る</button>
+    </div>
+  </dialog>
+}
+
 export function DeckManager({ savedDecks, onChange, onBack }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<DeckDefinition | null>(null)
@@ -26,8 +62,19 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState('')
   const [discardPending, setDiscardPending] = useState(false)
-  const baseline = useRef('')
+  const [baseline, setBaseline] = useState('')
   const reviewing = savedDecks.find(deck => deck.id === reviewId)
+
+  const hasUnsavedChanges = draft !== null && baseline !== JSON.stringify([name, draft])
+  useEffect(() => {
+    if (!hasUnsavedChanges) return
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [hasUnsavedChanges])
 
   const openEditor = (deck: DeckDefinition, deckName: string, id: string | null) => {
     setEditingId(id)
@@ -36,7 +83,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
     setName(deckName)
     setMessage('')
     setDiscardPending(false)
-    baseline.current = JSON.stringify([deckName, next])
+    setBaseline(JSON.stringify([deckName, next]))
   }
   const startNew = () => openEditor(freshDeck(), '', null)
   const startEdit = (saved: SavedDeck) => openEditor(saved.deck, saved.name, saved.id)
@@ -51,7 +98,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
     setEditingId(null)
   }
   const requestCloseEditor = () => {
-    if (baseline.current !== JSON.stringify([name, draft])) setDiscardPending(true)
+    if (hasUnsavedChanges) setDiscardPending(true)
     else closeEditor()
   }
 
@@ -92,15 +139,12 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
         {message
           ? <small role="alert">{message}</small>
           : <small>{errors[0] ?? (name.trim() ? '保存すると、このブラウザに登録されます。' : '保存するにはデッキ名を入力してください。')}</small>}
-        {discardPending && <div className="deck-discard-check" role="alert">
-          <span>未保存の変更があります。</span>
-          <button type="button" onClick={closeEditor}>変更を破棄して戻る</button>
-          <button type="button" onClick={() => setDiscardPending(false)}>編集を続ける</button>
-        </div>}
       </div>
       <DeckBuilder title={name.trim() || '作成中のデッキ'} heading={editingId ? '登録デッキを編集' : '新規デッキを登録'}
         deck={draft} onChange={next => { setDraft(next); setMessage('') }} onBack={requestCloseEditor}
         backLabel="デッキ管理に戻る" />
+      {discardPending && <DiscardDeckDialog editing={editingId !== null}
+        onContinue={() => setDiscardPending(false)} onDiscard={closeEditor} />}
     </div>
   }
 
