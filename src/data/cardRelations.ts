@@ -40,6 +40,7 @@ export const CARD_RELATION_TARGETS: Readonly<Record<string, readonly string[]>> 
   C126: ['token-archon-stone-stele'],
   C127: ['token-musou-no-hitotachi'],
   C129: ['token-furina-ushe', 'token-furina-chevalmarin', 'token-furina-crabaletta'],
+  'token-funny-hat-cat': ['C024'], // The Cat explicitly transforms back into Lyney.
 }
 
 const targetsBySource = new Map(Object.entries(CARD_RELATION_TARGETS))
@@ -53,8 +54,12 @@ for (const [sourceId, targetIds] of targetsBySource) {
 }
 
 export function getRelatedCards(cardId: string): Card[] {
-  // Show the cards this card makes or refers to first, then the cards that refer back to it.
-  const ids = new Set([...(targetsBySource.get(cardId) ?? []), ...(sourcesByTarget.get(cardId) ?? [])])
+  const card = getCard(cardId)
+  if (!card) return []
+  // A token lists only cards named by its own effects, not its parents.
+  // Returning to the previous detail uses the view history independently.
+  const incoming = card.token ? [] : (sourcesByTarget.get(cardId) ?? [])
+  const ids = new Set([...(targetsBySource.get(cardId) ?? []), ...incoming])
   ids.delete(cardId)
   return [...ids].flatMap(id => {
     const card = getCard(id)

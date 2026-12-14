@@ -4730,7 +4730,7 @@ test('カード詳細：カード一覧の正式カード・トークンを個�
   }
 })
 
-test('関連カード：全トークンの直接リンクが存在し、複数の生成先・生成元を省略しない', async () => {
+test('関連カード：トークンは自身の効果が参照するカードだけを表示する', async () => {
   const { getAllCards, getCard } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
   const { CARD_RELATION_TARGETS, getRelatedCards } = await vite.ssrLoadModule('/src/data/cardRelations.ts')
   for (const [source, targets] of Object.entries(CARD_RELATION_TARGETS)) {
@@ -4739,15 +4739,21 @@ test('関連カード：全トークンの直接リンクが存在し、複数�
     for (const id of targets) {
       assert.notEqual(source,id)
       assert.ok(getCard(id), id)
-      assert.ok(getRelatedCards(id).some(card=>card.id===source), id)
+      assert.ok(getRelatedCards(source).some(card=>card.id===id), id)
+      const hasReverse = getRelatedCards(id).some(card=>card.id===source)
+      assert.equal(hasReverse, !getCard(id).token || (CARD_RELATION_TARGETS[id]??[]).includes(source), id)
     }
   }
-  for (const token of getAllCards().filter(card=>card.token)) assert.ok(getRelatedCards(token.id).length, token.id)
+  for (const token of getAllCards().filter(card=>card.token)) {
+    assert.deepEqual(getRelatedCards(token.id).map(card=>card.id),CARD_RELATION_TARGETS[token.id] ?? [],token.id)
+  }
   assert.deepEqual(getRelatedCards('C129').map(c=>c.id),[
     'token-furina-ushe','token-furina-chevalmarin','token-furina-crabaletta',
   ])
   assert.deepEqual(getRelatedCards('C127').map(c=>c.id),['token-musou-no-hitotachi'])
-  assert.deepEqual(getRelatedCards('token-oz').map(c=>c.id),['C060','C064'])
+  assert.deepEqual(getRelatedCards('token-oz'),[])
+  assert.deepEqual(getRelatedCards('token-furina-ushe'),[])
+  assert.deepEqual(getRelatedCards('token-funny-hat-cat').map(c=>c.id),['C024'])
   assert.deepEqual(getRelatedCards('C128'),[])
   assert.deepEqual(getRelatedCards('toString'),[])
 })
@@ -4766,6 +4772,8 @@ test('関連カード：詳細に全てのミニカードと開くボタンが�
     assert.ok(furina.includes(`aria-label="${name}のカード詳細を開く"`))
   }
   assert.doesNotMatch(render('C128'),/class="card-detail-related"/)
+  assert.doesNotMatch(render('token-furina-ushe'),/class="card-detail-related"/)
+  assert.match(render('token-funny-hat-cat'),/aria-label="幻惑のトリック・リネのカード詳細を開く"/)
 })
 
 test('カード詳細：画像未登録のカードでも内容が表示される', async () => {
