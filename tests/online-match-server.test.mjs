@@ -147,7 +147,7 @@ test('turn transition banner distinguishes own and opponent on the shared battle
   assert.match(app, /const turnKey = `\$\{shownGame\.turn\}:\$\{shownGame\.currentPlayerId\}`/)
   assert.match(app, /shownGame\.phase !== 'main'/)
   assert.match(app, /lastAnnouncedTurn\.current === turnKey/)
-  assert.match(app, /const shownGame = playback \? playback\.frames\[playback\.index\]\.state : game/)
+  assert.match(app, /const shownGame = playback \? playback\.frames\[playback\.index\]\.state\s*:\s*online && unseenOnlineFrame/)
   assert.match(app, /online \? online\.match\.players\[online\.match\.seat\]\.id : 'player1'/)
   assert.match(app, /turnAnnouncement\.own \? 'あなたのターンです' : '相手のターンです'/)
   assert.match(app, /completedTurnAnnouncement\.current = turnAnnouncement\.id/)

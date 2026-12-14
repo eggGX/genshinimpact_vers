@@ -8,7 +8,7 @@ import type {
 import { getCard, getDeckCardPool } from '../data/cardRegistry'
 import { validateDeck, type DeckDefinition } from '../data/deckRules'
 import { resolveEffects } from './effects'
-import { captureFrame } from './presentation'
+import { announceAbility, captureFrame } from './presentation'
 import { resolveHydroSpell, resolveHydroTurnEnd, resolveHydroAttack, grantRaincutter, raincutterAttackFollower, raincutterAttackLeader } from './hydroRules'
 import { resolveCryoPlay, resolveCryoTurnEnd } from './cryoRules'
 import { electroDestroy, electroSpell, electroPlay, electroTurnEnd, electroAttack } from './electroRules'
@@ -280,6 +280,7 @@ function resolveDeaths(state: GameState): GameState {
       const card = getCard(follower.cardId)
       if (follower.keywords.includes('silenced')) continue
 
+      const beforeAbility = result
       result = resolveEffects(
         result,
         ownerId,
@@ -299,6 +300,7 @@ function resolveDeaths(state: GameState): GameState {
       result = dendroDestroy(result, ownerId, follower)
       result = archonDestroy(result, ownerId, follower)
       result = resolveGrantedRevival(result, ownerId, follower)
+      result = announceAbility(beforeAbility, result, `${card?.name ?? follower.cardId}：ラストワード`)
       // Keep each Last Word distinct, including chained damage and destruction.
       result = captureFrame(result, `${card?.name ?? follower.cardId}：ラストワード解決`)
     }
@@ -342,6 +344,7 @@ function resolveTurnEffects(
     if (!source || source.health <= 0) continue
 
     const card = getCard(source.cardId)
+    const beforeAbility = result
 
     result = resolveEffects(
       result,
@@ -368,6 +371,7 @@ function resolveTurnEffects(
       result = dendroGoldTurnEnd(result, playerId, sourceId, resolveDeaths)
       result = resolveDeaths(result)
     }
+    result = announceAbility(beforeAbility, result, `${card?.name ?? source.cardId}：${trigger === 'turn_end' ? 'ターン終了時効果' : 'ターン開始時効果'}`, sourceId)
     result = captureFrame(result, `${card?.name ?? source.cardId}：${trigger === 'turn_end' ? 'ターン終了時効果' : 'ターン開始時効果'}`, undefined, sourceId)
   }
 
@@ -457,11 +461,13 @@ export function playCard(
       graveyard: [...player.graveyard, card.id],
     }
     let next: GameState = { ...state, players }
+    const beforeAbility = next
+    const finishSpell = (after: GameState) => announceAbility(beforeAbility, after, `${card.name}：スペル効果`)
     next = resolveEffects(next, playerId, card.effects ?? [], 'on_play',
       targetId, undefined, resolveDeaths)
-    if (next.winnerId !== null) return next
+    if (next.winnerId !== null) return finishSpell(next)
     next = resolveNeutralPlay(next, playerId, card, targetId)
-    if (next.winnerId !== null) return next
+    if (next.winnerId !== null) return finishSpell(next)
     next = resolvePyroSpell(next, playerId, card.id, targetId, resolveDeaths)
     next = resolveHydroSpell(next, playerId, card.id)
     next = cryoSpell(next, playerId, card.id, resolveDeaths)
@@ -474,7 +480,7 @@ export function playCard(
     next = dendroSilverSpell(next, playerId, card.id, resolveDeaths)
     next = archonSpell(next, playerId, card.id, targetId, resolveDeaths)
     if (card.id === 'C030') next = grantRaincutter(next, playerId, targetId)
-    return resolveDeaths(next)
+    return finishSpell(resolveDeaths(next))
   }
 
   if (card.type === 'amulet') {
@@ -531,6 +537,7 @@ export function playCard(
     players,
   }
 
+  const placed = result
   result = resolveEffects(
     result,
     playerId,
@@ -555,10 +562,9 @@ export function playCard(
     result = geoPlay(result, playerId, card.id)
     result = dendroPlay(result, playerId, card.id)
     result = dendroGoldPlay(result, playerId, card.id)
-    if (card.id === 'C127') result = captureFrame(result, '雷神・雷電将軍：登場')
     result = archonPlay(result, playerId, card.id, targetId, follower.instanceId)
   }
-  return resolveDeaths(result)
+  return announceAbility(placed, resolveDeaths(result), `${card.name}：${card.description?.includes('【ファンファーレ】') ? 'ファンファーレ' : '登場時効果'}`, follower.instanceId)
 }
 
 export type AbilityKind = 'skill' | 'burst'
@@ -669,6 +675,7 @@ export function activateAbility(
         : f),
   }
   let result: GameState = { ...state, players }
+  const beforeAbility = result
   if (card.id === 'C023' && kind === 'skill' && targetId) {
     result = resolveDilucSkill(result, index, followerId, targetId)
   } else if (card.id === 'C023' && kind === 'burst') {
@@ -717,7 +724,7 @@ export function activateAbility(
     result = dendroLegendaryBurst(result, owner.id, card.id, resolveDeaths)
     result = archonBurst(result, owner.id, card.id, followerId, resolveDeaths)
   }
-  return resolveDeaths(result)
+  return announceAbility(beforeAbility, resolveDeaths(result), `${card.name}：元素${kind === 'skill' ? 'スキル' : '爆発'}・${ability.name}`, followerId)
 }
 
 export function canFollowerAttack(
@@ -770,9 +777,9 @@ export function attackFollower(
       !attacker.keywords.includes('ignore_guard') &&
       !attacker.keywords.includes('plunge_attack') && !archonIgnoreGuard(owner)) return state
 
-  state = geoEngage(state, owner.id, attackerId, targetId)
-  state = catBoxEngage(state, owner.id, attackerId, targetId, resolveDeaths)
-  state = resolveNilouEngage(state, attackerId, targetId, resolveDeaths)
+  state = announceAbility(state, geoEngage(state, owner.id, attackerId, targetId), '交戦時能力')
+  state = announceAbility(state, catBoxEngage(state, owner.id, attackerId, targetId, resolveDeaths), 'ビックラキャット・ボックス：交戦時能力')
+  state = announceAbility(state, resolveNilouEngage(state, attackerId, targetId, resolveDeaths), 'ニィロウ：交戦時能力')
   if (state.winnerId !== null) return state
   owner = state.players[index]
   enemy = state.players[enemyIndex]
@@ -790,9 +797,10 @@ export function attackFollower(
     })) as [Player, Player],
   }
   const archonTriggered = archonAttack(declared, owner.id, attackerId, targetId, resolveDeaths)
-  const swept = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackFollower(
+  let swept = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackFollower(
     dendroLegendaryAttack(geoSweepAttack(archonTriggered, owner.id, attackerId, resolveDeaths), owner.id, attackerId, resolveDeaths),
     owner.id, attackerId, targetId, resolveDeaths)
+  swept = announceAbility(declared, swept, '攻撃時能力', attackerId)
   if (swept.winnerId !== null || !swept.players[index].field.some(f => f.instanceId === attackerId && f.health > 0)) return swept
   // Attack declaration consumes the attack even if its triggered AoE destroys the target.
   if (!swept.players[enemyIndex].field.some(f => f.instanceId === targetId && f.health > 0)) {
@@ -823,6 +831,7 @@ export function attackFollower(
   ), owner.id, attackerId)
   // Snapshot a real pre-damage change caused by attack-triggered abilities.
   // A normal attack with no such change is discarded during compaction.
+  buffed = announceAbility(swept, buffed, '攻撃時能力', attackerId)
   buffed = captureFrame(buffed, '攻撃時能力', undefined, attackerId)
   const boostedOwner = buffed.players[index]
   const boostedAttacker = boostedOwner.field.find(f => f.instanceId === attackerId)!
@@ -868,10 +877,13 @@ export function attackFollower(
     result, index, attackerId, toAttacker.reaction, toAttacker.reactedElement, enemyIndex
   )
   result = resolveDeaths(result)
+  const beforeAfterAttack = result
   result = resolvePyroAttackAfter(result, owner.id, attackerId)
-  if (attacker.keywords.includes('silenced')) return result
-  result = advancedElectroAttackAfter(result, owner.id, attackerId, resolveDeaths)
-  return advancedAnemoAttackAfter(result, owner.id, attackerId)
+  if (!attacker.keywords.includes('silenced')) {
+    result = advancedElectroAttackAfter(result, owner.id, attackerId, resolveDeaths)
+    result = advancedAnemoAttackAfter(result, owner.id, attackerId)
+  }
+  return announceAbility(beforeAfterAttack, result, '攻撃後の能力', attackerId)
 }
 
 /**
@@ -914,7 +926,8 @@ export function attackLeader(
     })) as [Player, Player],
   }
   const archonTriggered = archonAttack(declared, owner.id, attackerId, undefined, resolveDeaths)
-  const triggered = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackLeader(dendroLegendaryAttack(archonTriggered, owner.id, attackerId, resolveDeaths), owner.id, attackerId)
+  let triggered = attacker.keywords.includes('silenced') ? archonTriggered : raincutterAttackLeader(dendroLegendaryAttack(archonTriggered, owner.id, attackerId, resolveDeaths), owner.id, attackerId)
+  triggered = announceAbility(declared, triggered, '攻撃時能力', attackerId)
   if (triggered.winnerId !== null || !triggered.players[index].field.some(f=>f.instanceId===attackerId&&f.health>0)) return triggered
   let buffed = attacker.keywords.includes('silenced') ? triggered : dendroAttack(geoAttack(
     advancedAnemoAttack(
@@ -937,6 +950,7 @@ export function attackLeader(
   ), owner.id, attackerId)
   // Snapshot a real pre-damage change caused by attack-triggered abilities.
   // A normal attack with no such change is discarded during compaction.
+  buffed = announceAbility(triggered, buffed, '攻撃時能力', attackerId)
   buffed = captureFrame(buffed, '攻撃時能力', undefined, attackerId)
   const boostedOwner = buffed.players[index]
   const boostedAttacker = boostedOwner.field.find(f => f.instanceId === attackerId)!
@@ -957,13 +971,11 @@ export function attackLeader(
     ),
   }
 
-  let result = resolvePyroAttackAfter({
-    ...leaderResolved,
-    players,
-    winnerId: leaderResolved.winnerId,
-  }, owner.id, attackerId)
+  const beforeAfterAttack = { ...leaderResolved, players }
+  let result = resolvePyroAttackAfter(beforeAfterAttack, owner.id, attackerId)
   result = advancedElectroAttackAfter(result, owner.id, attackerId, resolveDeaths)
-  return advancedAnemoAttackAfter(result, owner.id, attackerId)
+  result = advancedAnemoAttackAfter(result, owner.id, attackerId)
+  return announceAbility(beforeAfterAttack, result, '攻撃後の能力', attackerId)
 }
 
 /**
@@ -1019,56 +1031,82 @@ export function endTurn(state: GameState): GameState {
     return result
   }
 
+  let beforeAutomatic = result
   result = resolveNeutralTurnEnd(result, currentId)
+  result = announceAbility(beforeAutomatic, result, '無元素のターン終了時効果')
   result = captureFrame(result, '無元素のターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = resolvePyroTurnEnd(result, currentId, resolveDeaths)
   result = archonTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '炎元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '炎元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = resolveHydroPermanentsTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '水元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '水元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = cryoCrestsEnd(result, currentId, resolveDeaths)
   result = resolveKresnikFurnaceTurnEnd(result, currentId)
+  result = announceAbility(beforeAutomatic, result, '氷元素・クレスト・アミュレットのターン終了時効果')
   result = captureFrame(result, '氷元素・クレスト・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = electroAmuletsTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '雷元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '雷元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = resolveAnemoAmuletsTurnEnd(result, currentId)
+  result = announceAbility(beforeAutomatic, result, '風元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '風元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = geoNaviaCrestsTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '岩元素・クレストのターン終了時効果')
   result = captureFrame(result, '岩元素・クレストのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = geoAmuletsTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '岩元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '岩元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = dendroAmuletsTurnEnd(result, currentId)
+  result = announceAbility(beforeAutomatic, result, '草元素・アミュレットのターン終了時効果')
   result = captureFrame(result, '草元素・アミュレットのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = dendroColleiAmberTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, 'コレアンバーのターン終了時効果')
   result = captureFrame(result, 'コレアンバーのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = dendroLumidouceTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, 'ルミドゥースのターン終了時効果')
   result = captureFrame(result, 'ルミドゥースのターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
 
   result = advancedAnemoAmuletsTurnEnd(result, currentId, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '風元素の追加ターン終了時効果')
   result = captureFrame(result, '風元素の追加ターン終了時効果')
   if (result.winnerId !== null) return result
+  beforeAutomatic = result
   result = advancedAnemoBothTurnEnd(result, resolveDeaths)
+  result = announceAbility(beforeAutomatic, result, '両プレイヤーへのターン終了時効果')
   result = captureFrame(result, '両プレイヤーへのターン終了時効果')
   if (result.winnerId !== null) return result
   result = resetAnemoTurnStatuses(result, currentId)
@@ -1092,7 +1130,8 @@ export function endTurn(state: GameState): GameState {
       }
     }),
   })) as [Player, Player]
-  result = captureFrame(resolveDeaths({ ...result, players: burnPlayers }), '燃焼ダメージ')
+  result = captureFrame(announceAbility(result, resolveDeaths({ ...result, players: burnPlayers }),
+    '燃焼ダメージ'), '燃焼ダメージ')
   if (result.winnerId !== null) return result
 
   // 草原核：ターン終了時に現在体力Xを確定し、X回発動する。
@@ -1128,7 +1167,8 @@ export function endTurn(state: GameState): GameState {
         }),
       }
       result = captureFrame(
-        resolveDeaths({ ...result, players }), '草原核：2ダメージ・自身を+0/-1'
+        announceAbility(result, resolveDeaths({ ...result, players }), '草原核：ターン終了時効果', coreId),
+        '草原核：2ダメージ・自身を+0/-1'
       )
       if (result.winnerId !== null) break
     }
@@ -1145,11 +1185,11 @@ export function endTurn(state: GameState): GameState {
       leaderHealth: hp,
       leaderBurningTurns: (burningLeader.leaderBurningTurns ?? 0) - 1,
     }
-    result = {
+    result = announceAbility(result, {
       ...result,
       players,
       winnerId: hp === 0 ? players[nextIndex].id : result.winnerId,
-    }
+    }, 'リーダーの燃焼ダメージ')
     result = captureFrame(result, 'リーダーの燃焼ダメージ')
     if (result.winnerId !== null) return result
   }
@@ -1231,7 +1271,8 @@ export function endTurn(state: GameState): GameState {
   if (result.winnerId !== null) return result
 
   // Funny Hat Cat transforms directly to Lyney, without destruction or Last Words.
-  result = captureFrame(resolveLegendaryTurnStart(result, nextId), 'ターン開始時の変身')
+  result = captureFrame(announceAbility(result, resolveLegendaryTurnStart(result, nextId),
+    'ターン開始時の変身'), 'ターン開始時の変身')
   if (result.winnerId !== null) return result
 
   // Resolve start-of-turn abilities before the rule-based draw.

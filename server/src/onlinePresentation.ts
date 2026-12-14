@@ -1,5 +1,5 @@
 import { getCard } from '../../src/data/cardRegistry.ts'
-import { beginPresentation, captureFrame, compactPresentationFrames, withoutPresentation } from '../../src/game/presentation.ts'
+import { beginPresentation, captureFrame, compactPresentationFrames, isAbilityCue, withoutPresentation } from '../../src/game/presentation.ts'
 import type { GameState, HandAdditionCue } from '../../src/game/types.ts'
 import { applyOnlineAction, type OnlineAction } from './matchActions.ts'
 
@@ -58,16 +58,30 @@ export function recordOnlineAction(state: GameState, action: OnlineAction, revis
   const next = withoutPresentation(traced)
   const captured = captureFrame(traced, title)
   const compact = compactPresentationFrames(state, captured.presentationFrames ?? [])
-  // Bound online history size. Preserve the final board and prioritize hand
-  // additions over ordinary intermediate frames when choosing the other three.
-  const keep = new Set<number>([compact.length - 1])
-  for (let i = 0; keep.size < 4 && i < compact.length; i++) {
-    if (compact[i].handAddition) keep.add(i)
+  // Keep the announcement and its result together in bounded room history.
+  // Otherwise the browser could replay a draw/damage before its queued cue.
+  const maxFrames = 8
+  const keep = new Set<number>(compact.length ? [compact.length - 1] : [])
+  const keepPair = (a: number, b: number) => {
+    const group = [a, b].filter(i => i >= 0 && i < compact.length && !keep.has(i))
+    if (keep.size + new Set(group).size <= maxFrames) group.forEach(i => keep.add(i))
   }
-  for (let i = 0; keep.size < 4 && i < 4; i++) {
-    keep.add(Math.round(i * (compact.length - 1) / 3))
+  for (let i = 0; i < compact.length; i++) {
+    if (compact[i].handAddition) {
+      const cue = compact.slice(0, i).findLastIndex(isAbilityCue)
+      keepPair(cue, i)
+    }
   }
-  const selected = compact.length <= 4 ? compact : compact.filter((_, index) => keep.has(index))
+  for (let i = 0; i < compact.length; i++) {
+    if (isAbilityCue(compact[i])) keepPair(i, i + 1)
+  }
+  const turnBoundary = compact.findIndex(frame => frame.state.turn !== state.turn ||
+    frame.state.currentPlayerId !== state.currentPlayerId)
+  if (turnBoundary >= 0) keepPair(turnBoundary - 1, turnBoundary)
+  for (let i = 0; keep.size < maxFrames && i < maxFrames; i++) {
+    keep.add(Math.round(i * (compact.length - 1) / (maxFrames - 1)))
+  }
+  const selected = compact.length <= maxFrames ? compact : compact.filter((_, index) => keep.has(index))
   return {
     next,
     event: {

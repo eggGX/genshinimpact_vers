@@ -18,7 +18,7 @@ import {
   playCard,
 } from './game/engine'
 import type { ElementType, Follower, GameState, Player } from './game/types'
-import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFollowerIds, withoutPresentation, type PresentationFrame } from './game/presentation'
+import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFollowerIds, isAbilityCue, withoutPresentation, type PresentationFrame } from './game/presentation'
 import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
@@ -237,6 +237,63 @@ function projectOnlineSnapshot(snapshot: OnlinePresentationSnapshot, seat: 0 | 1
   }
 }
 
+
+/** Older room servers can still send pre-announcement traces. Provide a cue
+ * from the public play/ability metadata without exposing hidden information. */
+function onlinePlaybackFrames(event: OnlinePresentationEvent, seat: 0 | 1): PresentationFrame[] {
+  const frames: PresentationFrame[] = event.frames.map(frame => ({
+    label: frame.label,
+    state: projectOnlineSnapshot(frame.state, seat),
+    ...(frame.triggerSourceId ? { triggerSourceId: frame.triggerSourceId } : {}),
+    ...(frame.handAddition ? { handAddition: frame.handAddition } : {}),
+  }))
+  if (frames.length < 2 || frames.some(isAbilityCue)) return frames
+  const before = frames[0].state
+  const card = getCard(event.playedCardId ?? event.abilityCardId ?? '')
+  if (card) {
+    const fanfare = card.type === 'follower' && card.description?.includes('【ファンファーレ】')
+    const kind = event.abilityKind === 'skill' ? '元素スキル'
+      : event.abilityKind === 'burst' ? '元素爆発'
+      : card.type === 'spell' ? 'スペル効果' : fanfare ? 'ファンファーレ' : null
+    if (kind) {
+      // A legacy trace can combine placement and the Fanfare. Show only the
+      // public newly placed follower before the effect, not its result.
+      const owner = before.players.find(p => p.id === event.actorId)
+      const newFollower = fanfare && owner ? frames.slice(1).flatMap(frame =>
+        frame.state.players.find(p => p.id === owner.id)?.field ?? [],
+      ).find(f => f.cardId === card.id && !owner.field.some(old => old.instanceId === f.instanceId)) : undefined
+      const presented = newFollower && owner ? {
+        ...before,
+        players: before.players.map(p => {
+          if (p.id !== owner.id) return p
+          const slot = p.hand.indexOf(card.id)
+          return { ...p, pp: p.pp - card.cost,
+            hand: slot >= 0 ? p.hand.filter((_, i) => i !== slot) : p.hand.slice(0, -1),
+            field: [...p.field, { ...newFollower, attack: card.attack ?? 0,
+              health: card.health ?? 1, maxHealth: card.health ?? 1 }] }
+        }) as [Player, Player],
+      } : before
+      const abilitySource = event.abilityKind
+        ? owner?.field.find(f => f.cardId === card.id)?.instanceId : undefined
+      frames.splice(1, 0, { label: `【発動】${card.name}：${kind}`, state: presented,
+        triggerSourceId: newFollower?.instanceId ?? abilitySource })
+    }
+  } else {
+    return frames.flatMap((frame, index) => index > 0 &&
+      /ラストワード|ターン終了時効果|ターン開始時効果|攻撃時能力/.test(frame.label)
+      ? [{ label: `【発動】${frame.label.split('：')[0]}`,
+          state: frames[index - 1].state, triggerSourceId: frame.triggerSourceId }, frame]
+      : [frame])
+  }
+  return frames
+}
+
+function getDrawSnapshot(state: GameState) {
+  return state.players.map(player => ({
+    id: player.id, deckSize: player.deck.length, hand: [...player.hand], phase: state.phase,
+  }))
+}
+
 type MulliganReveal = {
   playerName: string
   originalHand: string[]
@@ -354,7 +411,7 @@ function App({ online }: { online?: {
     // Pause on the first frame of the next turn. All previous turn-end and
     // Last Word frames have already played; now finish the banner, then draw.
     const currentFrame = playback.frames[playback.index]
-    if (drawFlights.some(flight => flight.addedSlot !== undefined)) return
+    if (drawFlights.length > 0) return
     const priorFrame = playback.frames[playback.index - 1]
     const atTurnBoundary = Boolean(priorFrame &&
       (currentFrame.state.turn !== priorFrame.state.turn ||
@@ -372,12 +429,7 @@ function App({ online }: { online?: {
           const nextEvent = online ? onlinePlaybackQueue.current.shift() : undefined
           if (nextEvent && online) {
             return {
-              frames: nextEvent.frames.map(frame => ({
-                label: frame.label,
-                state: projectOnlineSnapshot(frame.state, online.match.seat),
-                ...(frame.triggerSourceId ? { triggerSourceId: frame.triggerSourceId } : {}),
-                ...(frame.handAddition ? { handAddition: frame.handAddition } : {}),
-              })),
+              frames: onlinePlaybackFrames(nextEvent, online.match.seat),
               index: 0,
               ...((nextEvent.playedCardId || nextEvent.abilityCardId) ? { playedCard: {
                 key: `online-${nextEvent.revision}`,
@@ -392,7 +444,7 @@ function App({ online }: { online?: {
         }
         return { ...previous, index: previous.index + 1 }
       })
-    }, currentFrame.handAddition ? 0 : online ? Math.min(playbackDelay, 300) : playbackDelay)
+    }, currentFrame.handAddition ? 0 : online ? Math.min(playbackDelay, isAbilityCue(currentFrame) ? 550 : 300) : playbackDelay)
     return () => window.clearTimeout(timer)
   }, [playback, playbackDelay, online?.match.seat, turnAnnouncement?.id, drawFlights.length])
 
@@ -494,7 +546,13 @@ function App({ online }: { online?: {
   const onlineSend = (action: OnlineAction) => {
     if (online && onlineCanAct) online.onAction(action)
   }
-  const shownGame = playback ? playback.frames[playback.index].state : game
+  // Before the intake effect queues a new room revision, show its first
+  // snapshot rather than flashing the already-resolved board/hand.
+  const unseenOnlineFrame = online && !playback && lastOnlineRevision.current !== null
+    ? online.match.history?.find(event => event.revision > lastOnlineRevision.current!)?.frames[0]
+    : undefined
+  const shownGame = playback ? playback.frames[playback.index].state
+    : online && unseenOnlineFrame ? projectOnlineSnapshot(unseenOnlineFrame.state, online.match.seat) : game
   // Announce only the turn visible in the presentation playback.
   // An authoritative endTurn action may have already finished the next turn's
   // draw, while the player is still watching the previous turn's Last Words.
@@ -602,7 +660,7 @@ function App({ online }: { online?: {
   }, [activeHandFrame, online?.match.seat])
 
   // A normal start-of-turn draw waits until the visible turn banner is gone.
-  // Other effect-driven draws retain their existing timing.
+  // Effect-driven draws start only when their result snapshot is shown.
   useEffect(() => {
     if (turnAnnouncement) return
     const turnKey = `${shownGame.turn}:${shownGame.currentPlayerId}`
@@ -615,23 +673,19 @@ function App({ online }: { online?: {
 
   // Draws are detected from actual deck/hand state transitions, so both normal
   // turn draws and card-effect draws are represented without touching the rules.
-  useEffect(() => {
-    // Compare authoritative committed states once per action, rather than
-    // every intermediate playback frame. This groups a two-card spell draw
-    // into one reveal and prevents replayed snapshots from drawing again.
-    const next = game.players.map(player=>({
-      id:player.id, deckSize:player.deck.length, hand:[...player.hand],
-      phase:game.phase,
-    }))
+  useLayoutEffect(() => {
+    // The engine resolves synchronously, but a draw belongs to the displayed
+    // transition, never to a later result that is already in committed state.
+    const next = getDrawSnapshot(shownGame)
     const previous = previousDrawState.current
     previousDrawState.current=next
-    const newTurnKey = `${game.turn}:${game.currentPlayerId}`
+    const newTurnKey = `${shownGame.turn}:${shownGame.currentPlayerId}`
     const isNewTurn = previousDrawTurn.current !== null &&
       previousDrawTurn.current !== newTurnKey
     previousDrawTurn.current = newTurnKey
-    if (!previous || game.phase==='mulligan' ||
+    if (!previous || shownGame.phase==='mulligan' ||
       previous.some(player=>player.phase==='mulligan')) return
-    const selfId=online ? game.players[online.match.seat].id : game.players[0].id
+    const selfId=online ? shownGame.players[online.match.seat].id : shownGame.players[0].id
     for(const player of next) {
       const before=previous.find(item=>item.id===player.id)
       if(!before) continue
@@ -661,7 +715,7 @@ function App({ online }: { online?: {
       // The destination of a draw uniquely identifies the animation in the
       // current turn. In particular, don't replay it when presentation swaps
       // between an intermediate snapshot and the final authoritative state.
-      const transitionKey=[player.id,game.turn,player.deckSize,
+      const transitionKey=[player.id,shownGame.turn,player.deckSize,
         player.hand.join(',')].join('|')
       if(animatedDrawTransitions.current.has(transitionKey))continue
       animatedDrawTransitions.current.add(transitionKey)
@@ -699,13 +753,13 @@ function App({ online }: { online?: {
         midY:window.innerHeight*.47-startY,
         delay:index*(isSelf?220:115),
       }))
-      if (isNewTurn) {
+      if (isNewTurn && completedTurnAnnouncement.current !== newTurnKey) {
         pendingTurnDrawFlights.current.push({ flights, isSelf, turnKey: newTurnKey })
       } else {
         startDrawFlights(flights, isSelf)
       }
     }
-  },[localGame,online?.match.revision,online?.match.seat])
+  },[shownGame,online?.match.seat])
   useEffect(()=>()=>{drawFlightTimers.current.forEach(clearTimeout)},[])
 
   // The opponent can complete several actions between polls. Queue every
@@ -732,12 +786,7 @@ function App({ online }: { online?: {
     }
     playbackLock.current = true
     setPlayback({
-      frames: first.frames.map(frame => ({
-        label: frame.label,
-        state: projectOnlineSnapshot(frame.state, online.match.seat),
-        ...(frame.triggerSourceId ? { triggerSourceId: frame.triggerSourceId } : {}),
-        ...(frame.handAddition ? { handAddition: frame.handAddition } : {}),
-      })),
+      frames: onlinePlaybackFrames(first, online.match.seat),
       index: 0,
       ...((first.playedCardId || first.abilityCardId) ? { playedCard: {
         key: `online-${first.revision}`,
@@ -935,6 +984,13 @@ function App({ online }: { online?: {
   const skipPlayback = () => {
     playbackLock.current = false
     onlinePlaybackQueue.current = []
+    pendingTurnDrawFlights.current = []
+    drawFlightTimers.current.forEach(clearTimeout)
+    drawFlightTimers.current = []
+    setDrawFlights([])
+    setPlayedCardNotice(null)
+    previousDrawState.current = getDrawSnapshot(game)
+    previousDrawTurn.current = `${game.turn}:${game.currentPlayerId}`
     setPlayback(null)
   }
   const [inspectedCard, setInspectedCard] = useState<
@@ -1016,12 +1072,10 @@ function App({ online }: { online?: {
     if (first) return unrevealedDrawPositions(
       player.hand,player.deck.length,first.beforeHand,first.beforeDeckSize,flights.length)
     const before = previousDrawState.current?.find(entry=>entry.id===player.id)
-    const committed = game.players.find(entry=>entry.id===player.id)
-    if (!before || !committed || game.phase!=='main' ||
-        committed.deck.length>=before.deckSize) return new Set()
+    if (!before || shownGame.phase!=='main' || player.deck.length >= before.deckSize) return new Set()
     return unrevealedDrawPositions(
       player.hand,player.deck.length,before.hand,before.deckSize,
-      before.deckSize-committed.deck.length)
+      before.deckSize-player.deck.length)
   }
   const heldHandSlots = (player: Player) => {
     const slots = hiddenDrawSlots(player)
@@ -1984,6 +2038,10 @@ function App({ online }: { online?: {
           <span className="turn-announcement-ornament">✦ ───────── ✦</span>
         </div>
       </div>}
+      {activeHandFrame && isAbilityCue(activeHandFrame) && !turnAnnouncement &&
+        <div key={playback?.index} className="battle-ability-announcement" role="status">
+          {activeHandFrame.label.slice('【発動】'.length)}
+        </div>}
       {handDrag && getCard(currentPlayer.hand[handDrag.handIndex] ?? '') &&
         <div ref={handDragGhostRef} className="hand-drag-ghost" aria-hidden="true"
           style={{ transform:`translate3d(${handDrag.x}px,${handDrag.y}px,0) translate(-50%,-75%)` }}>

@@ -23,6 +23,30 @@ export function withoutPresentation(state: GameState): GameState {
   return clean
 }
 
+const ABILITY_CUE_PREFIX = '【発動】'
+
+export function isAbilityCue(frame: PresentationFrame): boolean {
+  return frame.label.startsWith(ABILITY_CUE_PREFIX)
+}
+
+/** Insert a visual announcement before the actual result, including any
+ * nested damage or Last Word snapshots already captured during resolution. */
+export function announceAbility(
+  before: GameState, after: GameState, label: string, sourceId?: string, effectTarget?: string,
+): GameState {
+  const frames = after.presentationFrames
+  if (!frames || !before.presentationFrames) return after
+  const offset = before.presentationFrames.length
+  const visible = describePresentationChange(before, after).length > 0 ||
+    frames.slice(offset).some(frame => isAbilityCue(frame) || frame.handAddition ||
+      describePresentationChange(before, frame.state).length > 0)
+  if (!visible) return after
+  const marked = captureFrame(before, ABILITY_CUE_PREFIX + label, effectTarget, sourceId)
+  return { ...after, presentationFrames: [
+    ...frames.slice(0, offset), marked.presentationFrames![offset], ...frames.slice(offset),
+  ] }
+}
+
 /** Store immutable snapshots *after* each individual resolution, not just the final board. */
 export function captureFrame(state: GameState, label: string, effectTarget?: string, triggerSourceId?: string, handAddition?: HandAdditionCue): GameState {
   if (!state.presentationFrames) return state
@@ -93,10 +117,15 @@ export function describePresentationChange(
       } else if (follower.shield.normal !== now.shield.normal ||
                  follower.shield.crystallize !== now.shield.crystallize) {
         changes.push(`${label(follower.cardId)} シールド変化`)
+      } else if (follower.keywords.join() !== now.keywords.join()) {
+        changes.push(`${label(follower.cardId)} 状態変化`)
       }
     }
     for (const [id, follower] of afterFollowers) {
       if (!beforeFollowers.has(id)) changes.push(`${label(follower.cardId)} が登場`)
+    }
+    if (before.deck.length !== after.deck.length) {
+      changes.push(`${after.name} デッキ ${before.deck.length}→${after.deck.length}枚`)
     }
     if (before.hand.length !== after.hand.length) {
       changes.push(`${after.name} 手札 ${before.hand.length}→${after.hand.length}枚`)
@@ -110,6 +139,13 @@ export function describePresentationChange(
     if ((before.leaderAura ?? []).map(a => a.element).join() !==
         (after.leaderAura ?? []).map(a => a.element).join()) {
       changes.push(`${after.name} の元素付着：${(after.leaderAura ?? []).map(a => a.element).join('・') || '解除'}`)
+    }
+    if (before.leaderShield?.normal !== after.leaderShield?.normal ||
+        before.leaderShield?.crystallize !== after.leaderShield?.crystallize) {
+      changes.push(`${after.name} リーダーシールド変化`)
+    }
+    if (JSON.stringify(before.crests ?? []) !== JSON.stringify(after.crests ?? [])) {
+      changes.push(`${after.name} クレスト変化`)
     }
     if (before.leaderHealth !== after.leaderHealth) {
       changes.push(`${life(before)} → ${after.leaderHealth}`)
@@ -161,8 +197,8 @@ export function compactPresentationFrames(
     // An elemental reaction can be visually meaningful even when its damage
     // was recorded in an earlier frame or it only changes a transient effect.
     // Keep actual reaction cues so the renderer can play them in order.
-    if (changes.length > 0 || frame.handAddition || frame.label.includes('元素反応：')) {
-      result.push({ ...frame, label: changes.length > 0
+    if (changes.length > 0 || isAbilityCue(frame) || frame.handAddition || frame.label.includes('元素反応：')) {
+      result.push({ ...frame, label: changes.length > 0 && !isAbilityCue(frame)
         ? `${frame.label}：${changes.join(' ／ ')}` : frame.label })
     }
     previous = frame.state

@@ -27,14 +27,14 @@ test('turn-end effects resolve before the engine switches player and draws', () 
 })
 
 test('turn announcement follows the presented turn, not the final committed turn', () => {
-  assert.match(app, /const shownGame = playback \? playback\.frames\[playback\.index\]\.state : game/)
+  assert.match(app, /const shownGame = playback \? playback\.frames\[playback\.index\]\.state\s*:\s*online && unseenOnlineFrame/)
   assert.match(app, /const turnKey = `\$\{shownGame\.turn\}:\$\{shownGame\.currentPlayerId\}`/)
   assert.match(app, /shownGame\.players\.find/)
   assert.match(app, /atTurnBoundary/)
   assert.match(app, /turnAnnouncement\?\.id === shownTurnKey/)
 })
 
-test('new-turn draw waits for banner dismissal while card-effect draws play immediately', () => {
+test('new-turn draw waits for banner dismissal and card-effect draws follow their visible result', () => {
   assert.match(app, /if \(turnAnnouncement\) return/)
   assert.match(app, /pendingTurnDrawFlights\.current\.push/)
   assert.match(app, /completedTurnAnnouncement\.current !== turnKey/)

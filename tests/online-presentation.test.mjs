@@ -106,6 +106,77 @@ test('local play records card-copy cues even when total hand count stays the sam
   state.players[0].hand = ['C123', 'C001']
   const next = engine.playCard(beginPresentation(state), 'player1', 0, 'hand:1')
   assert.deepEqual(next.players[0].hand, ['C001','C001'])
-  assert.deepEqual(compactPresentationFrames(state, next.presentationFrames)[0].handAddition,
+  assert.deepEqual(compactPresentationFrames(state, next.presentationFrames).find(frame => frame.handAddition)?.handAddition,
     {ownerId:'player1',firstSlot:1,count:1})
+})
+
+test('Treasure Hoarder is on the field with unchanged deck and no drawn card during Fanfare', async () => {
+  const { beginPresentation, captureFrame, compactPresentationFrames, withoutPresentation } =
+    await vite.ssrLoadModule('/src/game/presentation.ts')
+  const state = started()
+  state.players[0].hand = ['C002','C003']
+  state.players[0].deck = ['C001','C001']
+  const check = frames => {
+    const announce = frames.findIndex(f => /^【発動】.*ファンファーレ/.test(f.label))
+    assert.ok(announce >= 0)
+    const cue = frames[announce].state.players[0]
+    assert.equal(cue.field.at(-1).cardId, 'C002')
+    assert.deepEqual(cue.hand, ['C003'])
+    assert.equal(cue.deck.length, 2)
+    const draw = frames.findIndex(f => f.state.players[0].deck.length === 1)
+    assert.ok(draw > announce)
+    assert.deepEqual(frames[draw].state.players[0].hand, ['C003','C001'])
+  }
+  const traced = engine.playCard(beginPresentation(state),'player1',0)
+  check(compactPresentationFrames(state,captureFrame(traced,'宝盗団をプレイ').presentationFrames))
+  const { next, event } = recordOnlineAction(state,{type:'play',handIndex:0},12)
+  check(event.frames)
+  assert.deepEqual(withoutPresentation(traced).players[0].hand,next.players[0].hand)
+})
+
+test('Last Word announces after destruction and before the replacement enters', () => {
+  const state = started()
+  const follower = (id, cardId, atk, hp) => ({
+    instanceId:id,cardId,attack:atk,health:hp,maxHealth:hp,
+    skillUsed:false,burstUsed:false,aura:[],shield:{normal:0,crystallize:0},
+    canAttack:true,hasAttacked:false,keywords:[],
+  })
+  state.players[0].field = [follower('attacker','C003',4,6)]
+  state.players[1].field = [follower('target','C004',2,2)]
+  const { next,event } = recordOnlineAction(state,{type:'attackFollower',attackerId:'attacker',targetId:'target'},13)
+  const announce = event.frames.findIndex(f => /^【発動】.*ラストワード/.test(f.label))
+  assert.ok(announce >= 0)
+  assert.equal(event.frames[announce].state.players[1].field.length,0)
+  const newCard = next.players[1].field[0]
+  const arrival = event.frames.findIndex(f => f.state.players[1].field.some(c=>c.instanceId===newCard.instanceId))
+  assert.ok(arrival > announce)
+  assert.ok(newCard.keywords.includes('no_last_word'))
+})
+
+test('elemental burst announces before summoning Storm Eye', () => {
+  const state = started()
+  state.players[0].hand = ['C125']
+  state.players[0].energy = 3
+  const onBoard=engine.playCard(state,'player1',0)
+  const source=onBoard.players[0].field[0]
+  const {next,event}=recordOnlineAction(onBoard,{type:'ability',kind:'burst',followerId:source.instanceId},14)
+  const announcement=event.frames.findIndex(f=>/^【発動】.*元素爆発/.test(f.label))
+  const summoned=event.frames.findIndex(f=>f.state.players[0].amulets?.some(a=>a.cardId==='token-archon-stormeye'))
+  assert.ok(announcement >= 0 && summoned > announcement)
+  assert.equal(next.players[0].amulets[0].cardId,'token-archon-stormeye')
+  assert.equal(next.players[0].energy,0)
+})
+
+test('turn-end damage announces before it hits and before the next turn draw', () => {
+  const state = started()
+  state.players[0].field = [{
+    instanceId:'guoba-test',cardId:'token-guoba',attack:1,health:3,maxHealth:3,
+    skillUsed:false,burstUsed:false,aura:[],shield:{normal:0,crystallize:0},
+    canAttack:false,hasAttacked:false,keywords:[],
+  }]
+  const {event}=recordOnlineAction(state,{type:'endTurn'},15)
+  const announcement=event.frames.findIndex(f=>/^【発動】.*ターン終了時効果/.test(f.label))
+  const hpChange=event.frames.findIndex(f=>f.state.players[1].leaderHealth<20)
+  const draw=event.frames.findIndex(f=>f.state.players[1].deck.length < state.players[1].deck.length)
+  assert.ok(announcement >= 0 && hpChange > announcement && draw > hpChange)
 })

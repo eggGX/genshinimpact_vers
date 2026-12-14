@@ -4591,9 +4591,10 @@ test('演出トレース：ランダム雷元素3連撃のHP変化を1撃ずつ�
   const traced=engine.playCard(beginPresentation(state),'player1',0)
   const frames=compactPresentationFrames(state,traced.presentationFrames||[])
   const hp=frames.map(frame=>frame.state.players[1].field[0]?.health).filter(n=>n!==undefined)
-  assert.deepEqual(hp,[9,8,7])
+  assert.match(frames[0].label, /^【発動】.*スペル効果/)
+  assert.deepEqual(hp,[10,9,8,7])
   assert.equal(withoutPresentation(traced).players[1].field[0].health,7)
-  assert.ok(frames.every(frame=>frame.label.includes('雷')))
+  assert.ok(frames.slice(1).every(frame=>frame.label.includes('雷')))
 })
 test('演出トレース：ターン終了時のランダム2連撃と次ターン開始を別フレームで記録',async()=>{
   const {beginPresentation,compactPresentationFrames,withoutPresentation}=

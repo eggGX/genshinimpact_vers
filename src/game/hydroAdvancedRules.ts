@@ -1,5 +1,5 @@
 import { grantUniqueCrest } from './crestUtils'
-import { captureFrame } from './presentation'
+import { announceAbility, captureFrame } from './presentation'
 import type { Follower, GameState, Player } from './types'
 import { summonFollowers } from './neutralRules'
 import { getCard } from '../data/cardRegistry'
@@ -199,7 +199,9 @@ export function resolveCardinalPlay(
       turnsRemaining: 2,
     }],
   }))
-  return destroyCardinalTarget(captureFrame(placed, '諭示裁定カーディナル：設置'), ownerId, resolveDeaths)
+  const recorded = captureFrame(placed, '諭示裁定カーディナル：設置')
+  return announceAbility(recorded, destroyCardinalTarget(recorded, ownerId, resolveDeaths),
+    '諭示裁定カーディナル：ファンファーレ')
 }
 
 /** Countdown advances at the start of its owner's turn.
@@ -227,7 +229,8 @@ export function resolveCardinalTurnStart(
     }))
     if (expires) {
       result = captureFrame(result, '諭示裁定カーディナル：カウントダウン終了')
-      result = destroyCardinalTarget(result, ownerId, resolveDeaths)
+      result = announceAbility(result, destroyCardinalTarget(result, ownerId, resolveDeaths),
+        '諭示裁定カーディナル：ラストワード')
     }
   }
   return result

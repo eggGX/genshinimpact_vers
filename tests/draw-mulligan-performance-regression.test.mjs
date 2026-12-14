@@ -8,9 +8,9 @@ const app = source('src/App.tsx')
 const lobby = source('src/components/FriendRoomLobby.tsx')
 const presentation = source('server/src/onlinePresentation.ts')
 
-test('draw animation compares committed actions rather than intermediate playback frames', () => {
-  assert.match(app, /const next = game\.players\.map\(player=>/)
-  assert.match(app, /\},\[localGame,online\?\.match\.revision,online\?\.match\.seat\]\)/)
+test('draw animation follows the displayed transition rather than the committed action', () => {
+  assert.match(app, /const next = getDrawSnapshot\(shownGame\)/)
+  assert.match(app, /\},\[shownGame,online\?\.match\.seat\]\)/)
   assert.match(app, /midX:window\.innerWidth/)
 })
 
@@ -24,8 +24,9 @@ test('online updates avoid re-rendering identical revisions and overlapping poll
   assert.match(lobby, /previous\.revision >= latest\.revision/)
 })
 
-test('online payload includes at most four sampled effect frames', () => {
-  assert.match(presentation, /compact\.length <= 4/)
+test('online payload stays bounded and keeps each cue with its result', () => {
+  assert.match(presentation, /const maxFrames = 8/)
+  assert.match(presentation, /if \(isAbilityCue\(compact\[i\]\)\) keepPair\(i, i \+ 1\)/)
 })
 
 const vite = await createServer({

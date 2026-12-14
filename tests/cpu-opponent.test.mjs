@@ -48,7 +48,7 @@ test('CPU uses normal engine validation, legal targeting and existing animations
 })
 
 test('CPU draw cards are hidden but player draws remain face-up', () => {
-  assert.match(app, /const selfId=online \? game\.players\[online\.match\.seat\]\.id : game\.players\[0\]\.id/)
+  assert.match(app, /const selfId=online \? shownGame\.players\[online\.match\.seat\]\.id : shownGame\.players\[0\]\.id/)
   assert.match(app, /const isSelf=player\.id===selfId/)
   assert.match(app, /cardId:isSelf&&getCard\(cards\[index\]\)\?cards\[index\]:undefined/)
 })

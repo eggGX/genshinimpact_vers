@@ -3215,3 +3215,29 @@
 .mulligan-card:is(.selected, :focus-visible) .card-face--amulet > .card-rarity-frame {
   filter:drop-shadow(0 0 4px #ffe69d) drop-shadow(0 0 2px #ffe69d);
 }
+
+.battle-ability-announcement {
+  position: fixed;
+  z-index: 73;
+  left: 50%;
+  top: 43%;
+  transform: translate(-50%, -50%);
+  max-width: min(88vw, 34rem);
+  padding: .65rem 1.2rem;
+  text-align: center;
+  color: #fff0d1;
+  background: #132537f5;
+  border: 1px solid #d0ad66;
+  border-radius: .6rem;
+  box-shadow: 0 4px 20px #001222b0;
+  font-weight: 700;
+  pointer-events: none;
+  animation: battle-ability-announce-in 140ms ease-out;
+}
+@keyframes battle-ability-announce-in {
+  from { opacity: 0; transform: translate(-50%, -42%); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-ability-announcement { animation: none; }
+}
