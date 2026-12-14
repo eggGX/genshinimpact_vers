@@ -33,27 +33,40 @@ const MORE_CARDS = 24
 const LibraryEntry = memo(function LibraryEntry({
   card, selected, onSelect,
 }: { card: Card; selected: boolean; onSelect: (id: string) => void }) {
+  const stats = card.type === 'follower'
+    ? `攻撃力 ${card.attack}、体力 ${card.health}`
+    : card.type === 'spell' ? 'スペル' : 'アミュレット'
+  const status = [
+    card.token && 'トークン（デッキ不可）',
+    card.implementationStatus === 'data_only' && '能力未実装・対戦使用不可',
+  ].filter(Boolean)
   return <button type="button"
     className={selected ? 'library-entry selected' : 'library-entry'}
+    aria-label={[card.name, `コスト ${card.cost}`, ELEMENT_LABELS[card.element],
+      RARITY_LABELS[card.rarity], stats, ...status].join('、')}
+    title={card.name}
     onClick={() => onSelect(card.id)}>
+    <CardArtwork cardId={card.id} name={card.name} className="card-artwork--library" />
     <CardRarityFrame rarity={card.rarity} />
-    <span className="library-card-element">コスト {card.cost} <ElementIcon element={card.element} size="xs" withLabel /></span>
-    <strong className="library-card-name" title={card.name}>{card.name}</strong>
-    <span className="library-card-rarity">{RARITY_LABELS[card.rarity]}</span>
-    <span className="library-card-artwork-slot">
-      <CardArtwork cardId={card.id} name={card.name} className="card-artwork--library" />
-    </span>
-    <span className="library-card-stats">
-      {card.type === 'follower' ? `${card.attack} / ${card.health}` : card.type === 'spell' ? 'スペル' : 'アミュレット'}
-    </span>
-    <span className="library-card-status">
-      {card.token && <small>トークン（デッキ不可）</small>}
-      {card.implementationStatus === 'data_only' && <small>能力未実装・対戦使用不可</small>}
+    <span className="library-card-cost">{card.cost}</span>
+    <span className="library-card-element"><ElementIcon element={card.element} size="xs" /></span>
+    {status.length > 0 && <span className="library-card-status" title={status.join('・')}>
+      {card.token && <small>トークン</small>}
+      {card.implementationStatus === 'data_only' && <small>対戦使用不可</small>}
+    </span>}
+    <span className="library-card-footer">
+      <strong className="library-card-name">{card.name}</strong>
+      {card.type === 'follower'
+        ? <span className="library-card-stats">
+            <span className="library-card-attack">{card.attack}</span>
+            <span className="library-card-health">{card.health}</span>
+          </span>
+        : <span className="library-card-type">{stats}</span>}
     </span>
   </button>
 })
 
-// Incremental mounting avoids decoding and laying out the full 139-card catalogue
+// Incremental mounting avoids decoding and laying out the full card catalogue
 // up front. The sentinel adds a batch *before* it reaches the visible viewport.
 function LibraryGrid({
   cards, selectedId, onSelect,
@@ -130,17 +143,6 @@ export function CardLibrary({ onBack }: { onBack: () => void }) {
                 <option value={value} key={value}>{ELEMENT_LABELS[value]}</option>)}
             </select>
           </label>
-          <div className="library-element-chips" aria-label="元素で絞り込み">
-            <button type="button" aria-pressed={element === 'all'}
-              className={element === 'all' ? 'active' : ''}
-              onClick={() => { setElement('all'); setSelectedId(null) }}>すべて</button>
-            {ELEMENT_ORDER.map(value => <button type="button" key={value}
-              className={element === value ? 'active' : ''}
-              aria-pressed={element === value}
-              onClick={() => { setElement(value); setSelectedId(null) }}>
-              <ElementIcon element={value} size="xs" withLabel />
-            </button>)}
-          </div>
           <label>
             レアリティ
             <select value={rarity} onChange={e => {
@@ -170,6 +172,17 @@ export function CardLibrary({ onBack }: { onBack: () => void }) {
               setSelectedId(null)
             }} placeholder="カードを検索" />
           </label>
+          <div className="library-element-chips" aria-label="元素で絞り込み">
+            <button type="button" aria-pressed={element === 'all'}
+              className={element === 'all' ? 'active' : ''}
+              onClick={() => { setElement('all'); setSelectedId(null) }}>すべて</button>
+            {ELEMENT_ORDER.map(value => <button type="button" key={value}
+              className={element === value ? 'active' : ''}
+              aria-pressed={element === value}
+              onClick={() => { setElement(value); setSelectedId(null) }}>
+              <ElementIcon element={value} size="xs" withLabel />
+            </button>)}
+          </div>
         </div>
         <p aria-live="polite">表示：{visible.length}枚</p>
         <LibraryGrid key={`${element}|${rarity}|${origin}|${search}`}

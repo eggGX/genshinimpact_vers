@@ -28,5 +28,5 @@ test('card images decode asynchronously and offscreen catalogue entries avoid re
   assert.match(art, /loading=\{priority \? ["']eager["'] : ["']lazy["']\}/)
   assert.match(art, /decoding=\{priority \? ["']sync["'] : ["']async["']\}/)
   assert.match(css, /content-visibility:\s*auto/)
-  assert.match(css, /contain-intrinsic-size:\s*auto 310px/)
+  assert.match(css, /aspect-ratio:\s*3\s*\/\s*4/)
 })
