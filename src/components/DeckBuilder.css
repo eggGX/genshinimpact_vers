@@ -123,6 +123,8 @@
 .deck-builder .deck-card-tile:disabled {opacity:.55;}
 .deck-card-tile .card-face-size {content-visibility:auto;}
 .deck-card-tile--included .card-face {outline:1px solid #edcf79;outline-offset:1px;}
+.deck-card-tile--included .card-face--amulet {outline:none;}
+.deck-card-tile--included .card-face--amulet > .card-rarity-frame {filter:drop-shadow(0 0 4px #edcf79);}
 .deck-tile-count {
   position:absolute;
   z-index:4;

@@ -46,3 +46,11 @@
 .battle-tooltip-ability-heading strong{font-weight:800;line-height:1.5;}
 .battle-tooltip-ability-heading span{border:1px solid #a49b6c;border-radius:8px;padding:2px 6px;white-space:nowrap;font-weight:800;color:#ffde9b;}
 .battle-tooltip-ability p{margin:6px 0 0;line-height:1.6;white-space:pre-wrap;}
+
+/* Amulet thumbnails show their actual frame rather than a second rectangle. */
+.battle-tooltip-art:has(> .amulet-preview-art) {
+  height: auto;
+  border: 0;
+  overflow: visible;
+  background: none;
+}

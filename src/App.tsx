@@ -23,6 +23,7 @@ import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
 import { CardArtwork } from './components/CardArtwork'
+import { CardPreviewArtwork } from './components/CardPreviewArtwork'
 import { CardRarityFrame } from './components/CardRarityFrame'
 import { CardFace } from './components/CardFace'
 import { CardTile } from './components/CardTile'
@@ -1711,7 +1712,7 @@ function App({ online }: { online?: {
                 `card-element--${card?.element ?? 'none'}`,
                 `card-rarity--${card?.rarity ?? 'bronze'}`].join(' ')}>
                 <CardRarityFrame rarity={card?.rarity ?? 'bronze'} element={card?.element} variant="amulet" />
-                <span className="amulet-card-portrait">
+                <span className="amulet-card-portrait amulet-art-mask">
                   <CardArtwork cardId={amulet.cardId} name={card?.name ?? amulet.cardId} className="card-artwork--field" />
                 </span>
                 {followerEmblems(amulet.cardId)}
@@ -1974,8 +1975,7 @@ function App({ online }: { online?: {
       {handDrag && getCard(currentPlayer.hand[handDrag.handIndex] ?? '') &&
         <div ref={handDragGhostRef} className="hand-drag-ghost" aria-hidden="true"
           style={{ transform:`translate3d(${handDrag.x}px,${handDrag.y}px,0) translate(-50%,-75%)` }}>
-          <CardArtwork cardId={currentPlayer.hand[handDrag.handIndex]}
-            name={getCard(currentPlayer.hand[handDrag.handIndex])?.name ?? ''} />
+          <CardPreviewArtwork card={getCard(currentPlayer.hand[handDrag.handIndex])!} />
           <span data-drag-label>{handDrag.overField ? '離してプレイ' : '自分の場へドラッグ'}</span>
         </div>}
       {attackDrag && getCard(currentPlayer.field.find(f => f.instanceId === attackDrag.attackerId)?.cardId ?? '') &&
@@ -1999,9 +1999,7 @@ function App({ online }: { online?: {
               : playedCardNotice.abilityKind === 'burst' ? 'ELEMENTAL BURST' : 'PLAYED CARD'}
           </span>
           <div className={`opponent-card-reveal-art card-element--${getCard(playedCardNotice.cardId)?.element ?? 'none'}`}>
-            <CardArtwork cardId={playedCardNotice.cardId}
-              name={getCard(playedCardNotice.cardId)?.name ?? playedCardNotice.cardId} />
-            <CardRarityFrame rarity={getCard(playedCardNotice.cardId)!.rarity} element={getCard(playedCardNotice.cardId)!.element} />
+            <CardPreviewArtwork card={getCard(playedCardNotice.cardId)!} framed />
           </div>
           <strong>{getCard(playedCardNotice.cardId)?.name}</strong>
           {playedCardNotice.abilityKind ? <span className="opponent-card-reveal-detail opponent-ability-name">
@@ -2079,8 +2077,9 @@ function App({ online }: { online?: {
           <div className={flight.isSelf && flight.cardId ? 'battle-draw-card battle-draw-card--revealed' : 'battle-draw-card'}>
             {!(flight.isSelf && flight.cardId) && <div className="battle-draw-card-back"><span>✦</span></div>}
             {flight.isSelf && flight.cardId && <div className="battle-draw-card-front">
-              <CardArtwork cardId={flight.cardId} name={getCard(flight.cardId)?.name??''} priority />
-              {getCard(flight.cardId) && <CardRarityFrame rarity={getCard(flight.cardId)!.rarity} element={getCard(flight.cardId)!.element} />}
+              {getCard(flight.cardId)
+                ? <CardPreviewArtwork card={getCard(flight.cardId)!} framed priority />
+                : <CardArtwork cardId={flight.cardId} name="" priority />}
               <div className="battle-draw-card-name">{getCard(flight.cardId)?.name}</div>
             </div>}
           </div>
@@ -2167,7 +2166,7 @@ function App({ online }: { online?: {
                 <div className="battle-log-event-text">
                   <span>{event.title}</span>
                   {event.playedCardId&&getCard(event.playedCardId)&&
-                    <CardArtwork cardId={event.playedCardId} name={getCard(event.playedCardId)!.name}/>}
+                    <CardPreviewArtwork card={getCard(event.playedCardId)!} />}
                 </div>
                 {event.frames.length>0&&<div className="battle-log-event-details">
                   {event.frames.map((frame,i)=><div key={i}>{frame.label}</div>)}
@@ -2192,7 +2191,7 @@ function App({ online }: { online?: {
                         return <div className={`battle-log-card-row ${battleLogSide==='self'?'battle-log-card-row--self':'battle-log-card-row--enemy'}`}
                           key={cardId}>
                           <span>{card.name}</span>
-                          <CardArtwork cardId={card.id} name={card.name}/>
+                          <CardPreviewArtwork card={card} />
                           <b>×{count}</b>
                         </div>
                       })}
@@ -2451,8 +2450,7 @@ function App({ online }: { online?: {
       {targetingCard && <aside className="battle-targeting-card" aria-label={`対象選択中：${targetingCard.name}`}>
         <span className="battle-targeting-card-label">対象選択中</span>
         <div className="battle-targeting-card-art">
-          <CardArtwork cardId={targetingCard.id} name={targetingCard.name} />
-          <CardRarityFrame rarity={targetingCard.rarity} element={targetingCard.element} />
+          <CardPreviewArtwork card={targetingCard} framed />
         </div>
         <strong>{targetingCard.name}</strong>
         <small>{selectedAbility ? '元素スキル・爆発' : targetingCard.type === 'spell' ? 'スペル' : 'ファンファーレ'}</small>

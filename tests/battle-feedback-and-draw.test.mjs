@@ -26,7 +26,7 @@ test('pending fanfare, spell and ability target displays its card without blocki
   assert.match(app, /const targetingCardId = selectedHandIndex !== null/)
   assert.match(app, /selectedAbility \? currentPlayer\.field\.find/)
   assert.match(app, /className="battle-targeting-card"/)
-  assert.match(app, /<CardArtwork cardId=\{targetingCard\.id\}/)
+  assert.match(app, /<CardPreviewArtwork card=\{targetingCard\} framed/)
   assert.match(css, /\.game--battle-fit \.battle-targeting-card \{[\s\S]*?pointer-events:none/)
 })
 
@@ -43,7 +43,7 @@ test('own online draws reveal the front directly, without relying on the GPU fli
   assert.match(app, /flight\.isSelf && flight\.cardId \? 'battle-draw-card battle-draw-card--revealed'/)
   assert.match(app, /\{!\(flight\.isSelf && flight\.cardId\) && <div className="battle-draw-card-back"/)
   assert.match(app, /\{flight\.isSelf && flight\.cardId && <div className="battle-draw-card-front"/)
-  assert.match(app, /<CardArtwork cardId=\{flight\.cardId\}[^>]*priority/)
+  assert.match(app, /<CardPreviewArtwork card=\{getCard\(flight\.cardId\)!\} framed priority/)
   assert.match(css, /\.game--battle-fit \.battle-draw-card--revealed \{[\s\S]*?animation:none/)
   assert.match(css, /\.game--battle-fit \.battle-draw-card--revealed \.battle-draw-card-front \{[\s\S]*?transform:none/)
 })

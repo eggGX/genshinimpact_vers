@@ -4680,6 +4680,19 @@ test('盤面のアミュレット専用フレームが4種あり、通常フレ�
   }
 })
 
+test('アミュレット専用枠は表向きのプレビューでも使用し、枠自体を切らない', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { CardPreviewArtwork } = await vite.ssrLoadModule('/src/components/CardPreviewArtwork.tsx')
+  const { getCard } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+  const amulet = renderToStaticMarkup(React.createElement(CardPreviewArtwork,{card:getCard('C118')}))
+  assert.match(amulet,/class="amulet-art-mask"><img/)
+  assert.match(amulet,/<\/span><img class="card-rarity-frame" src="\/card-frames\/amulet\/silver.png"/)
+  const follower = renderToStaticMarkup(React.createElement(CardPreviewArtwork,{card:getCard('C127'),framed:true}))
+  assert.match(follower,/src="\/card-frames\/legendary.png"/)
+  assert.doesNotMatch(follower,/amulet-art-mask/)
+})
+
 test('カード枠：雷元素マークは枠と同じ部品に1つだけ表示される', async () => {
   const React = await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')
@@ -4705,7 +4718,8 @@ test('カード詳細：カード一覧の正式カード・トークンを個�
     }))
     assert.ok(markup.includes(card.name), card.id)
     assert.ok(markup.includes('カード能力'), card.id)
-    assert.ok(markup.includes(`class="card-rarity-frame" src="/card-frames/${card.rarity}.png"`), card.id)
+    const variant = card.type === 'amulet' ? 'amulet/' : ''
+    assert.ok(markup.includes(`class="card-rarity-frame" src="/card-frames/${variant}${card.rarity}.png"`), card.id)
     assert.ok(markup.includes(card.id), card.id)
     if (card.type === 'follower') {
       assert.ok(markup.includes('攻撃力 / 体力'), card.id)

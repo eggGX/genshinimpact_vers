@@ -1,5 +1,5 @@
 import type { AmuletState, Card, ElementType, Follower } from '../game/types'
-import { CardArtwork } from './CardArtwork'
+import { CardPreviewArtwork } from './CardPreviewArtwork'
 import { getCardAbilityText } from '../data/cardAbilityText'
 import { ElementIcon } from './ElementIcon'
 import './BattleCardTooltip.css'
@@ -43,7 +43,7 @@ export function BattleCardTooltip({
     aria-label={`${card.name}のカード能力と現在の状態`}>
     <div className="battle-tooltip-head">
       <div className="battle-tooltip-art">
-        <CardArtwork cardId={card.id} name={card.name} />
+        <CardPreviewArtwork card={card} />
       </div>
       <div className="battle-tooltip-title">
         <span className="battle-tooltip-overline">{ownerLabel} · COST {card.cost}</span>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { getCard, needsPlayTarget, needsFriendlyPlayTarget, needsAbilityTarget, needsFriendlyAbilityTarget } from '../game/engine'
 import { CardArtwork } from './CardArtwork'
+import { CardFace } from './CardFace'
+import { CardPreviewArtwork } from './CardPreviewArtwork'
 import { CardRarityFrame } from './CardRarityFrame'
 import { ElementIcon } from './ElementIcon'
 import { BattleCardTooltip } from './BattleCardTooltip'
@@ -123,9 +125,13 @@ export function OnlineMatchBoard({ match, pending, onAction }: {
           </div>}
         </div>
       })}
-      {(player.amulets ?? []).map(a => <span key={a.instanceId} className="online-amulet">
-        {getCard(a.cardId)?.name ?? a.cardId} · {a.turnsRemaining}T
-      </span>)}
+      {(player.amulets ?? []).map(a => {
+        const card = getCard(a.cardId)
+        return <span key={a.instanceId} className="online-amulet">
+          {card && <CardPreviewArtwork card={card} />}
+          {card?.name ?? a.cardId} · {a.turnsRemaining}T
+        </span>
+      })}
       {player.field.length === 0 && (player.amulets?.length ?? 0) === 0 && <span className="online-empty">カード配置エリア</span>}
     </div>
   }
@@ -180,11 +186,12 @@ export function OnlineMatchBoard({ match, pending, onAction }: {
       <div className="hand-cards">{(self.hand ?? []).map((id,i) => {
         const card = getCard(id)
         return <button type="button" key={i} disabled={!canAct}
-          className={['hand-card',`card-element--${card?.element ?? 'none'}`,
+          className={['hand-card',card?.type === 'amulet' ? 'online-hand-amulet' : '',`card-element--${card?.element ?? 'none'}`,
             `card-rarity--${card?.rarity ?? 'bronze'}`,
             choice?.kind === 'play' && choice.index === i ? 'selected-card' : ''].join(' ')}
           onClick={()=>chooseHand(i)} onMouseEnter={()=>setInspected(id)} onMouseLeave={()=>setInspected(null)}
           onFocus={()=>setInspected(id)} onBlur={()=>setInspected(null)}>
+          {card?.type === 'amulet' ? <CardFace card={card} /> : <>
           {card && <CardRarityFrame rarity={card.rarity} />}
           <span className="card-cost">{card?.cost ?? '?'}</span>
           <CardArtwork cardId={id} name={card?.name ?? id}/>
@@ -192,6 +199,7 @@ export function OnlineMatchBoard({ match, pending, onAction }: {
           <ElementIcon element={card?.element ?? 'none'} size="xs"/>
           <span className="hand-card-stats">{card?.type === 'follower'
             ? `${card.attack} / ${card.health}` : card?.type === 'spell' ? 'スペル' : 'アミュレット'}</span>
+          </>}
         </button>
       })}</div>
     </footer>

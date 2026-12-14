@@ -1030,11 +1030,11 @@
   background:#112d3eed;box-shadow:0 7px 22px #000b;
   color:#fff1d3;text-align:center;font-size:10px;font-weight:800;
 }
-.hand-drag-ghost .card-artwork{height:119px;width:100%;object-fit:cover;}
-.hand-drag-ghost span{display:block;margin-top:5px;}
+.hand-drag-ghost > .card-artwork{height:119px;width:100%;object-fit:cover;}
+.hand-drag-ghost > [data-drag-label]{display:block;margin-top:5px;}
 @media(max-width:700px){
   .hand-drag-ghost{width:79px;}
-  .hand-drag-ghost .card-artwork{height:88px;}
+  .hand-drag-ghost > .card-artwork{height:88px;}
 }
 
 /* Bottom-center combat emblems: last word, guard and bane. */
@@ -2596,7 +2596,7 @@
 }
 .game--battle-fit .battle-log-event--enemy .battle-log-event-meta {color:#f5b0b6;}
 .game--battle-fit .battle-log-event-text {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;}
-.game--battle-fit .battle-log-event-text .card-artwork {
+.game--battle-fit .battle-log-event-text > .card-artwork {
   flex:none;
   width:53px;
   height:46px;
@@ -2639,7 +2639,7 @@
   background:linear-gradient(90deg,#3a1c27,#36242e 65%,#67414a);
 }
 .game--battle-fit .battle-log-card-row>span {flex:1;min-width:0;overflow-wrap:anywhere;}
-.game--battle-fit .battle-log-card-row .card-artwork {
+.game--battle-fit .battle-log-card-row > .card-artwork {
   width:82px;
   height:50px;
   flex:none;
@@ -2688,7 +2688,7 @@
   .game--battle-fit .battle-log-dialog-head {margin:0 -10px 10px;}
   .game--battle-fit .battle-log-dialog-scroll {padding:9px 6px;}
   .game--battle-fit .battle-log-card-row {margin:6px 2px;font-size:12px;padding-left:13px;}
-  .game--battle-fit .battle-log-card-row .card-artwork {width:55px;}
+  .game--battle-fit .battle-log-card-row > .card-artwork {width:55px;}
   .game--battle-fit .battle-log-details {grid-template-columns:1fr;}
 }
 
@@ -2754,7 +2754,7 @@
   transform:rotateY(180deg);
   background:#1b354b;
 }
-.game--battle-fit .battle-draw-card-front .card-artwork {
+.game--battle-fit .battle-draw-card-front > .card-artwork {
   width:100%;height:100%;object-fit:cover;aspect-ratio:auto;
 }
 .game--battle-fit .battle-draw-flight:not(:has(.battle-draw-card-front)) .battle-draw-card {
@@ -2777,7 +2777,7 @@
   display:flex;
   flex-direction:column;
 }
-.game--battle-fit .battle-draw-card-front .card-artwork {
+.game--battle-fit .battle-draw-card-front > .card-artwork {
   flex:1 1 auto;
   min-height:0;
 }
@@ -3166,7 +3166,6 @@
   position:absolute;
   inset:0;
   background:linear-gradient(180deg,#34545b,#112334);
-  clip-path:polygon(9% 1.9%, 91% 1.9%, 98% 7.5%, 98% 92.5%, 91% 98%, 9% 98%, 2% 92.5%, 2% 7.5%);
   pointer-events:none;
 }
 .game.game--battle-fit .amulet-card > .amulet-card-portrait > .card-artwork {
@@ -3193,4 +3192,26 @@
 
 @media (prefers-reduced-motion:reduce) {
   .mulligan-card {transition:none;}
+}
+
+/* Keep miniature amulets in the same 3:4 silhouette without changing the
+   sizing or framing of the other previews. */
+.opponent-card-reveal-art:has(> .amulet-preview-art) {
+  overflow: visible;
+  border: 0;
+  background: none;
+}
+.game--battle-fit .battle-draw-card-front > .amulet-preview-art {
+  width: 80%;
+  align-self: center;
+}
+.game--battle-fit .battle-log-event-text > .amulet-preview-art {width: 35px;}
+.game--battle-fit .battle-log-card-row > .amulet-preview-art {flex: none; width: 38px;}
+.game--battle-fit .battle-targeting-card-art:has(> .amulet-preview-art) {overflow: visible;}
+@media(max-width:899px), (max-height:639px) {
+  .game--battle-fit .battle-targeting-card-art:has(> .amulet-preview-art) {width: min(100%, 61.5px);}
+}
+.mulligan-card:is(.selected, :focus-visible) .card-face--amulet {outline:none;}
+.mulligan-card:is(.selected, :focus-visible) .card-face--amulet > .card-rarity-frame {
+  filter:drop-shadow(0 0 4px #ffe69d) drop-shadow(0 0 2px #ffe69d);
 }

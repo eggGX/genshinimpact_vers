@@ -41,3 +41,9 @@
   height: 100%;
 }
 .card-frame-element .element-icon {display: grid; place-items: center; gap: 0;}
+
+/* The amulet PNG already has decorated chamfered corners. The mask belongs
+   only on the image behind it, never on the frame or the enclosing card. */
+.amulet-art-mask {
+  clip-path: polygon(9% 1.9%, 91% 1.9%, 98% 7.5%, 98% 92.5%, 91% 98%, 9% 98%, 2% 92.5%, 2% 7.5%);
+}
