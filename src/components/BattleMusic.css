@@ -1,0 +1,44 @@
+.battle-music { position: relative; }
+
+.battle-music > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: .42rem .68rem;
+  border: 1px solid #758c97;
+  border-radius: .4rem;
+  color: #e4f4fb;
+  background: #162a37;
+  font: inherit;
+  font-size: .8rem;
+  white-space: nowrap;
+}
+.battle-music > summary::-webkit-details-marker { display: none; }
+.battle-music > summary:focus-visible { outline: 2px solid #fae1a0; outline-offset: 2px; }
+.battle-music[open] > summary { border-color: #d8b87a; }
+
+.battle-music-panel {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + .4rem);
+  right: 0;
+  width: min(19rem, calc(100vw - 1.5rem));
+  display: grid;
+  gap: .65rem;
+  box-sizing: border-box;
+  padding: .85rem;
+  color: #e8f5fa;
+  background: #102531;
+  border: 1px solid #758c97;
+  border-radius: .55rem;
+  box-shadow: 0 5px 20px #000a;
+  font-size: .82rem;
+}
+.battle-music-title { font-weight: 700; overflow-wrap: anywhere; color: #f8e4b5; }
+.battle-music-controls { display: flex; gap: .45rem; flex-wrap: wrap; }
+.battle-music-volume, .battle-music-file { display: grid; gap: .35rem; }
+.battle-music-volume input, .battle-music-file input { max-width: 100%; min-width: 0; color: inherit; }
+.battle-music-volume input { accent-color: #d8b87a; }
+@media (max-width: 760px) {
+  .battle-music > summary { font-size: .68rem; padding: .32rem .42rem; }
+  .battle-music-panel { position: fixed; top: 4rem; right: .75rem; }
+}

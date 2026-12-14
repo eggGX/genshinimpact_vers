@@ -22,6 +22,7 @@ import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFo
 import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
+import { BattleMusic, type LocalBattleTrack } from './components/BattleMusic'
 import { CardArtwork } from './components/CardArtwork'
 import { CardPreviewArtwork } from './components/CardPreviewArtwork'
 import { CardRarityFrame } from './components/CardRarityFrame'
@@ -340,6 +341,11 @@ function App({ online }: { online?: {
   onLeave: () => void
 } } = {}) {
   const [showCardLibrary, setShowCardLibrary] = useState(false)
+  const [localBattleTrack, setLocalBattleTrack] = useState<LocalBattleTrack | null>(null)
+  useEffect(() => {
+    if (!localBattleTrack) return
+    return () => URL.revokeObjectURL(localBattleTrack.url)
+  }, [localBattleTrack])
   const battleScreenRef = useRef<HTMLDivElement>(null)
   const [battleFullscreen, setBattleFullscreen] = useState(false)
   useEffect(() => {
@@ -2009,7 +2015,7 @@ function App({ online }: { online?: {
         // Interactive controls, followers and leader targets must still work.
         const isBlank = !target.closest(
           'button, a, input, select, textarea, [role="button"], [role="dialog"], ' +
-          '.follower-wrapper, [data-attack-drop], .battle-targeting-card'
+          '.follower-wrapper, [data-attack-drop], .battle-targeting-card, .battle-music'
         )
         if (isBlank && (selectedHandIndex !== null || selectedAbility !== null || selectedAttackerId !== null)) {
           // Clicking an empty board area also cancels a click-selected attack.
@@ -2167,6 +2173,7 @@ function App({ online }: { online?: {
         <span className="turn-counter"><small>ROUND</small><strong>{shownGame.turn}</strong></span>
         {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
         <div className="battle-header-actions">
+          {!winner && <BattleMusic localTrack={localBattleTrack} onLocalTrack={setLocalBattleTrack} />}
           <button type="button" className="battle-fullscreen-toggle"
             onClick={toggleBattleFullscreen}
             aria-pressed={battleFullscreen}
