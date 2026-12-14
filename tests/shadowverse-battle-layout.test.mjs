@@ -113,3 +113,14 @@ test('amulets have a distinctive artifact frame without changing follower portra
   assert.match(styles, /content:'◆'/)
   assert.match(app, /'field-card','amulet-card'/)
 })
+
+test('attack and target edges are drawn over the fitted rarity frame without blocking clicks', () => {
+  const cue = css.match(/\.field-card:has\(> \.card-rarity-frame\):is\([\s\S]*?\)::before\s*\{([^}]+)\}/)?.[1]
+  assert.ok(cue)
+  assert.match(cue, /inset:0/)
+  assert.match(cue, /z-index:2/)
+  assert.match(cue, /box-shadow:inset 0 0 0 2px var\(--field-cue-color,transparent\)/)
+  assert.match(cue, /pointer-events:none/)
+  assert.match(css, /attack-ready--leader \{\s*--field-cue-color:#acff9c/)
+  assert.match(css, /attack-ready--follower \{\s*--field-cue-color:#ffdc71/)
+})
