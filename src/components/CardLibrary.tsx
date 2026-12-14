@@ -46,6 +46,7 @@ const LibraryEntry = memo(function LibraryEntry({
     title={[card.name, ...status].join("・")}
     onClick={() => onSelect(card.id)}>
     <CardFace card={card} />
+    <span className="library-card-caption" aria-hidden="true">{card.name}</span>
   </button>
 })
 

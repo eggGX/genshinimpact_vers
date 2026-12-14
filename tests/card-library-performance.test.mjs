@@ -41,3 +41,9 @@ test('catalogue and detail share an unobstructed face with an accessible name', 
   assert.doesNotMatch(face, /className="card-face-name"/)
   assert.match(read('src/components/CardFace.css'), /\.card-face-accessible-name\s*\{[^}]*clip-path:\s*inset\(50%\)/)
 })
+
+test('the catalogue reserves a two-line caption outside the shared card face', () => {
+  assert.match(library, /<CardFace card=\{card\} \/>\s*<span className="library-card-caption"[^>]*>\{card.name\}<\/span>/)
+  assert.match(css, /\.library-card-caption\s*\{[^}]*-webkit-line-clamp:\s*2/)
+  assert.doesNotMatch(face, /library-card-caption/)
+})
