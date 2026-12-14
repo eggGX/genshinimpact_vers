@@ -3071,3 +3071,87 @@
   font:700 8px/1.5 'Noto Sans JP',sans-serif;
   white-space:nowrap;
 }
+
+/* Keep the outer interaction boxes separate from the artwork. Frames and
+   illustrations share a single 3:4 surface without the old nested card border. */
+.game.game--battle-fit .hand-card.hand-card--framed:has(> .card-face-size) {
+  display:block;
+  box-sizing:border-box;
+  aspect-ratio:3 / 4;
+  height:auto;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:5%;
+  background:none;
+}
+
+.game.game--battle-fit .hand-card--framed > .card-face-size .card-artwork {
+  max-height:none;
+}
+
+.game.game--battle-fit .hand-card--framed .card-face-name {
+  width:auto;
+  padding:1cqw 2cqw;
+  font-size:clamp(7px, 5.8cqw, 14px);
+  text-wrap:wrap;
+}
+
+/* Framed field pieces keep the live stats, countdown, and attack highlights. */
+.game.game--battle-fit .field-card:has(> .card-rarity-frame) {
+  width:100%;
+  max-width:clamp(64px, 14dvh, 138px);
+  height:auto;
+  min-height:0;
+  aspect-ratio:3 / 4;
+  margin-inline:auto;
+  padding:0;
+  border-width:0;
+  border-radius:5%;
+  background:linear-gradient(180deg,#34545b,#112334);
+}
+
+.game.game--battle-fit .field-card:has(> .card-rarity-frame) > .card-artwork {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  border:0;
+  border-radius:inherit;
+  object-fit:cover;
+  mask-image:none;
+}
+
+.game.game--battle-fit .field-card:has(> .card-rarity-frame) > .field-keywords {
+  position:absolute;
+  z-index:4;
+  top:2px;
+  left:2px;
+  transform:none;
+  max-width:42%;
+}
+
+.game.game--battle-fit .amulet-card:has(> .card-rarity-frame)::after {
+  left:2px;
+  top:auto;
+  bottom:2px;
+  transform:none;
+  width:16px;
+  height:16px;
+  font-size:9px;
+}
+
+.mulligan-cards .mulligan-card:has(> .card-face-size) {
+  min-height:0;
+  padding:0 0 4px;
+  border-color:transparent;
+  background:none;
+}
+.mulligan-cards .mulligan-card.selected:has(> .card-face-size) {border-color:#ffe69d;}
+.mulligan-cards .mulligan-card > .card-face-size:last-child {
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+}

@@ -9,7 +9,7 @@ import './CardFace.css'
 export function CardFace({ card }: { card: Card }) {
   return <span className="card-face-size">
     <span className="card-face">
-      <CardRarityFrame rarity={card.rarity} />
+      <CardRarityFrame rarity={card.rarity} element={card.element} />
       <span className="card-face-cost" title="プレイに必要なPP">{card.cost}</span>
       <strong className="card-face-name" title={card.name}>{card.name}</strong>
       <span className="card-face-portrait">
@@ -21,7 +21,6 @@ export function CardFace({ card }: { card: Card }) {
             </span>}
       </span>
       <span className="card-face-footer">
-        <ElementIcon element={card.element} />
         {card.type === 'follower'
           ? <span className="card-face-stats">
               <span className="card-face-attack" title="攻撃力">{card.attack ?? 0}</span>

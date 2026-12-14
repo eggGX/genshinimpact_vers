@@ -4664,6 +4664,17 @@ test('レアリティフレーム：4種の素材と表示パスが対応する'
   }
 })
 
+test('カード枠：雷元素マークは枠と同じ部品に1つだけ表示される', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { CardFace } = await vite.ssrLoadModule('/src/components/CardFace.tsx')
+  const { getCard } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+  const face = renderToStaticMarkup(React.createElement(CardFace, { card: getCard('C127') }))
+  assert.equal((face.match(/class="card-frame-element"/g) ?? []).length, 1)
+  assert.equal((face.match(/src="\/elements\/electro.png"/g) ?? []).length, 1)
+  assert.ok(face.indexOf('card-frame-element') < face.indexOf('card-face-name'))
+})
+
 test('カード詳細：カード一覧の正式カード・トークンを個別に詳細表示できる', async () => {
   const React = await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')
