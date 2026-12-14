@@ -1,0 +1,43 @@
+name: Deploy Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-live
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Build for Firebase Hosting
+        env:
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_MATCH_SERVER_URL: ${{ vars.VITE_MATCH_SERVER_URL }}
+        run: |
+          : "${VITE_FIREBASE_PROJECT_ID:?GitHub Actions variable is missing}"
+          : "${VITE_FIREBASE_API_KEY:?GitHub Actions variable is missing}"
+          : "${VITE_MATCH_SERVER_URL:?GitHub Actions variable is missing}"
+          npm run build
+
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GENSHINCARD_25028 }}
+          projectId: genshincard-25028
+          channelId: live
