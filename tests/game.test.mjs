@@ -4664,6 +4664,22 @@ test('レアリティフレーム：4種の素材と表示パスが対応する'
   }
 })
 
+test('盤面のアミュレット専用フレームが4種あり、通常フレームとは別に表示される', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { CardRarityFrame } = await vite.ssrLoadModule('/src/components/CardRarityFrame.tsx')
+  for (const rarity of ['bronze', 'silver', 'gold', 'legendary']) {
+    const path = `/card-frames/amulet/${rarity}.png`
+    const png = await readFile(new URL(`../public${path}`, import.meta.url))
+    assert.equal(png.toString('ascii',12,16),'IHDR')
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1086,1448])
+    assert.equal(png[25],6)
+    assert.ok(renderToStaticMarkup(React.createElement(CardRarityFrame,{rarity,variant:'amulet'})).includes(`src="${path}"`))
+    assert.ok(renderToStaticMarkup(React.createElement(CardRarityFrame,{rarity})).includes(`src="/card-frames/${rarity}.png"`))
+  }
+})
+
 test('カード枠：雷元素マークは枠と同じ部品に1つだけ表示される', async () => {
   const React = await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')

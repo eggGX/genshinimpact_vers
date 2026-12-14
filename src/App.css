@@ -3153,6 +3153,34 @@
   max-width:42%;
 }
 
+/* Only crop the portrait beneath the chamfered border. The supplied PNG
+   and the separate element/countdown badges are never clipped. */
+.game.game--battle-fit .amulet-card:has(> .card-rarity-frame) {
+  background:none;
+  box-shadow:none;
+}
+.game--battle-fit .amulet-card > .card-rarity-frame {
+  filter:drop-shadow(0 2px 4px #0009);
+}
+.game--battle-fit .amulet-card > .amulet-card-portrait {
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,#34545b,#112334);
+  clip-path:polygon(9% 1.9%, 91% 1.9%, 98% 7.5%, 98% 92.5%, 91% 98%, 9% 98%, 2% 92.5%, 2% 7.5%);
+  pointer-events:none;
+}
+.game.game--battle-fit .amulet-card > .amulet-card-portrait > .card-artwork {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  border:0;
+  border-radius:0;
+  object-fit:cover;
+  mask-image:none;
+}
+
 .game.game--battle-fit .amulet-card:has(> .card-rarity-frame)::after {
   left:2px;
   top:auto;

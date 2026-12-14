@@ -1710,8 +1710,10 @@ function App({ online }: { online?: {
               <div className={['field-card','amulet-card',
                 `card-element--${card?.element ?? 'none'}`,
                 `card-rarity--${card?.rarity ?? 'bronze'}`].join(' ')}>
-                {card && <CardRarityFrame rarity={card.rarity} element={card.element} />}
-                <CardArtwork cardId={amulet.cardId} name={card?.name ?? amulet.cardId} className="card-artwork--field" />
+                <CardRarityFrame rarity={card?.rarity ?? 'bronze'} element={card?.element} variant="amulet" />
+                <span className="amulet-card-portrait">
+                  <CardArtwork cardId={amulet.cardId} name={card?.name ?? amulet.cardId} className="card-artwork--field" />
+                </span>
                 {followerEmblems(amulet.cardId)}
                 <span className="amulet-countdown" title={`残り${amulet.turnsRemaining}ターン`}>{amulet.turnsRemaining >= 1 && amulet.turnsRemaining <= 20 ? String.fromCharCode(0x2460 + amulet.turnsRemaining - 1) : String(amulet.turnsRemaining)}</span>
               </div>
