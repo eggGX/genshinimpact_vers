@@ -2,6 +2,7 @@ import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { GameSoundControl, GameSoundEvents } from './components/GameSoundControl'
 import { RulesHelp } from './components/RulesHelp'
 
 const PixiPreview = lazy(async () => {
@@ -20,6 +21,8 @@ createRoot(document.getElementById('root')!).render(
     ) : (
       <>
         <App />
+        <GameSoundControl dock />
+        <GameSoundEvents />
         <RulesHelp />
       </>
     )}

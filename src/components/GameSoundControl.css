@@ -1,0 +1,36 @@
+.game-sound-control {
+  display: inline-flex;
+  place-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 37px;
+  min-height: 36px;
+  padding: 7px 9px;
+  border: 1px solid #a88b59;
+  border-radius: 6px;
+  background: linear-gradient(#263f50,#142533);
+  color: #ead8b2;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.game-sound-control[aria-pressed="true"] { color: #b6f4de; border-color: #82bea9; }
+.game-sound-control:focus-visible { outline: 2px solid #8feadd; outline-offset: 3px; }
+.game-sound-control--dock {
+  position: fixed;
+  right: 82px;
+  bottom: 22px;
+  z-index: 2490;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 4px 16px #0009;
+}
+#root:has(> .entrance--title) > .game-sound-control--dock,
+#root:has(.game--battle) > .game-sound-control--dock { display: none; }
+@media (max-width:650px) {
+  .game-sound-control--dock { right: 65px; bottom: 13px; width: 44px; height: 44px; }
+  .battle-header-actions .game-sound-control { min-height: 32px; }
+}

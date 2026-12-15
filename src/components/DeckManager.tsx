@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { playGameSound } from '../audio/gameSound'
 import { DeckBuilder } from './DeckBuilder'
 import { DeckReviewDialog } from './DeckReviewDialog'
 import { ElementIcon } from './ElementIcon'
@@ -48,7 +49,7 @@ function DiscardDeckDialog({ editing, onDiscard, onContinue }: {
       : 'まだ登録されていないため、作成中のデッキは失われます。'}</p>
     <div className="deck-discard-actions">
       <button type="button" ref={safeButton} onClick={() => finish(onContinue)}>編集を続ける</button>
-      <button type="button" className="deck-discard-confirm" onClick={() => finish(onDiscard)}>保存せずに戻る</button>
+      <button type="button" className="deck-discard-confirm" data-sfx="cancel" onClick={() => finish(onDiscard)}>保存せずに戻る</button>
     </div>
   </dialog>
 }
@@ -105,24 +106,29 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
     else closeEditor()
   }
   const requestCloseEditor = () => {
-    if (hasUnsavedChanges) setDiscardPending(true)
-    else leaveEditor()
+    if (hasUnsavedChanges) {
+      playGameSound('warn', 0, true)
+      setDiscardPending(true)
+    } else leaveEditor()
   }
 
   const saveDraft = () => {
     if (!draft) return
     const trimmed = name.trim()
     if (!trimmed || trimmed.length > 40) {
+      playGameSound('warn', 0, true)
       setMessage('デッキ名を1〜40文字で入力してください。')
       return
     }
     const errors = validateDeck(draft)
     if (errors.length) {
+      playGameSound('warn', 0, true)
       setMessage(errors[0])
       return
     }
     const id = editingId ?? `deck-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
     const saved: SavedDeck = { id, name: trimmed, deck: copyDeck(draft) }
+    playGameSound('save', 0, true)
     onChange(editingId
       ? savedDecks.map(deck => deck.id === editingId ? saved : deck)
       : [...savedDecks, saved])
@@ -141,7 +147,7 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
           onChange={event => { setName(event.target.value); setMessage('') }}
           placeholder="例：炎水蒸発デッキ" />
         <strong className="deck-manager-draft-count">{draft.cards.length} / {DECK_SIZE}枚</strong>
-        <button type="button" onClick={saveDraft} disabled={errors.length > 0 || !name.trim()}>
+        <button type="button" data-sfx="silent" onClick={saveDraft} disabled={errors.length > 0 || !name.trim()}>
           {editingId ? '変更を保存' : 'このデッキを登録'}
         </button>
         {message
@@ -160,7 +166,7 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
     <header className="game-header">
       <h1>七聖召喚EX</h1>
       <span>デッキ確認</span>
-      <button type="button" onClick={onBack}>カード管理へ戻る</button>
+      <button type="button" data-sfx="back" onClick={onBack}>カード管理へ戻る</button>
     </header>
     <main className="deck-manager">
       <div className="deck-manager-heading">
@@ -168,7 +174,7 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
           <h2>登録済みデッキ</h2>
           <p>対戦前にデッキを作成して保存できます。ローカル・オンラインの両方で使用できます。</p>
         </div>
-        <button type="button" onClick={startNew}>＋ 新しいデッキを作成</button>
+        <button type="button" data-sfx="open" onClick={startNew}>＋ 新しいデッキを作成</button>
       </div>
       {savedDecks.length === 0
         ? <div className="deck-manager-empty">登録済みデッキはまだありません。「新しいデッキを作成」から40枚のデッキを登録できます。</div>
@@ -179,7 +185,7 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
             </div>
             <p>カード {saved.deck.cards.length}枚 · {validateDeck(saved.deck).length ? '要修正' : '使用可能'}</p>
             <div className="deck-manager-actions">
-              <button type="button" className="deck-review-button" onClick={() => { setSavedNotice(''); setReviewId(saved.id) }}>内容を確認</button>
+              <button type="button" className="deck-review-button" data-sfx="open" onClick={() => { setSavedNotice(''); setReviewId(saved.id) }}>内容を確認</button>
               <button type="button" onClick={() => startEdit(saved)}>編集</button>
               <button type="button" onClick={() => startCopy(saved)}>複製</button>
               {deleteId === saved.id

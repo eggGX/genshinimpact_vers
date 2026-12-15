@@ -41,7 +41,7 @@ export function DeckReviewDialog({ name, deck, onClose, onEdit, notice }: Props)
     onCancel={event => { event.preventDefault(); onClose() }}>
     <header className="deck-review-header">
       <div><p>デッキ確認</p><h2 id={titleId}>{name}</h2></div>
-      <button type="button" onClick={onClose}>閉じる</button>
+      <button type="button" data-sfx="back" onClick={onClose}>閉じる</button>
     </header>
     <div className="deck-review-scroll">
       {notice && <p className="deck-review-notice" role="status">{notice}</p>}

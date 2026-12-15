@@ -95,7 +95,7 @@ export function RulesHelp() {
 
   return <>
     <button type="button" className="rules-help-trigger" ref={trigger}
-      aria-label="元素反応・キーワードのルール説明" aria-haspopup="dialog"
+      data-sfx="open" aria-label="元素反応・キーワードのルール説明" aria-haspopup="dialog"
       aria-expanded={open} onClick={() => setOpen(true)}>?</button>
     {open && <div className="rules-help-backdrop" onMouseDown={event => {
       if (event.target === event.currentTarget) close()
@@ -104,7 +104,7 @@ export function RulesHelp() {
         className="rules-help-dialog">
         <header className="rules-help-heading">
           <div><small>GAME GUIDE</small><h2 id="rules-help-title">ルール・能力ガイド</h2></div>
-          <button type="button" ref={closeButton} onClick={close} aria-label="ヘルプを閉じる">×</button>
+          <button type="button" ref={closeButton} onClick={close} data-sfx="back" aria-label="ヘルプを閉じる">×</button>
         </header>
         <nav className="rules-help-tabs" aria-label="ヘルプの分類">
           <button type="button" aria-pressed={tab === 'reactions'} className={tab === 'reactions' ? 'active' : ''} onClick={() => setTab('reactions')}>元素反応</button>

@@ -72,7 +72,7 @@ function TitleScreen({ onStart }: { onStart: () => void }) {
       <h1 className="entrance-title-accessible-name">七聖召喚EX</h1>
       <p className="entrance-title-prompt" aria-hidden="true">TAP TO START</p>
     </div>
-    <button type="button" className="entrance-title-hit" aria-label="ゲームをはじめる" onClick={onStart} />
+    <button type="button" className="entrance-title-hit" aria-label="ゲームをはじめる" data-sfx="enter" onClick={onStart} />
     <button type="button" className="entrance-fullscreen" onClick={toggleFullscreen}
       aria-pressed={fullscreen} aria-label={fullscreen ? 'フルスクリーンを解除' : 'フルスクリーン'}>
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7"
@@ -97,7 +97,7 @@ export function GameEntrance({ screen, onStart, onTitle, onNavigate }: Props) {
   return <main className="entrance entrance--home">
     <header className="entrance-header">
       <div className="entrance-brand"><span aria-hidden="true">✦</span>七聖召喚EX</div>
-      <button type="button" className="entrance-back" onClick={isHome ? onTitle : () => onNavigate('home')}>
+      <button type="button" className="entrance-back" data-sfx="back" onClick={isHome ? onTitle : () => onNavigate('home')}>
         {isHome ? 'タイトルへ戻る' : 'ホームへ戻る'}
       </button>
     </header>
@@ -107,7 +107,7 @@ export function GameEntrance({ screen, onStart, onTitle, onNavigate }: Props) {
       <nav className="entrance-menu" aria-label={isHome ? 'メインメニュー' : menuTitles[screen]}>
         {menus[screen].map(({ id, title, hint, tag }) =>
           <button type="button" key={id} className={`entrance-option entrance-option--${id}`}
-            onClick={() => onNavigate(id)}>
+            data-sfx="open" onClick={() => onNavigate(id)}>
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.4"
               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconPaths[id]} /></svg>
             <span className="entrance-option-copy">

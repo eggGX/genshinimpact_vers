@@ -44,7 +44,7 @@ const LibraryEntry = memo(function LibraryEntry({
     aria-label={[card.name, `コスト ${card.cost}`, ELEMENT_LABELS[card.element],
       RARITY_LABELS[card.rarity], stats, ...status].join('、')}
     title={[card.name, ...status].join("・")}
-    onClick={() => onSelect(card.id)}>
+    data-sfx="open" onClick={() => onSelect(card.id)}>
     <CardTile card={card} />
   </button>
 })
@@ -109,7 +109,7 @@ export function CardLibrary({ onBack, backLabel = '対戦画面へ戻る' }: { o
           <h1>カード一覧</h1>
           <p>正式カード{productionCards.length}枚とトークン{ALL_CARDS.filter(card => card.token).length}種を確認できます。</p>
         </div>
-        <button type="button" onClick={onBack}>{backLabel}</button>
+        <button type="button" data-sfx="back" onClick={onBack}>{backLabel}</button>
       </header>
 
       <section className="library-cards" aria-label="カード検索">

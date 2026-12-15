@@ -1,3 +1,4 @@
+import { playGameSound } from '../audio/gameSound'
 import { useEffect, useRef, useState } from 'react'
 import { CardTile } from './CardTile'
 import { CardDetail } from './CardDetail'
@@ -99,11 +100,13 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
 
   const add=(id:string) => {
     if(deck.cards.length>=DECK_SIZE || (counts.get(id)??0)>=MAX_CARD_COPIES)return
+    playGameSound('draw', 0, true)
     onChange({...deck,cards:[...deck.cards,id]})
   }
   const remove=(id:string) => {
     const index=deck.cards.lastIndexOf(id)
     if(index<0)return
+    playGameSound('back', 0, true)
     onChange({...deck,cards:deck.cards.filter((_,i)=>i!==index)})
   }
   const entries=[...counts.entries()].map(([id,count])=>({card:getDeckCard(id),id,count}))
@@ -118,7 +121,7 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
       </div>
       <div className="deck-builder-header-actions">
         <button type="button" className="deck-edit-review-button" onClick={() => setReviewOpen(true)}>内容を確認</button>
-        <button type="button" onClick={onBack}>{backLabel}</button>
+        <button type="button" data-sfx="back" onClick={onBack}>{backLabel}</button>
       </div>
     </header>
 
@@ -183,7 +186,7 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
               className={['deck-card-tile',count>0?'deck-card-tile--included':''].filter(Boolean).join(' ')}
               disabled={!enabled && count===0}
               aria-label={`${card.name}：採用${count}枚、左クリックで追加、右クリックで削除`}
-              onClick={()=>add(card.id)}
+              data-sfx="silent" onClick={()=>add(card.id)}
               onContextMenu={event=>{event.preventDefault();remove(card.id)}}
               onMouseEnter={event=>showCardTooltip(card.id,event.clientX,event.clientY)}
               onMouseLeave={()=>setHoveredCardId(null)}
@@ -197,11 +200,11 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
             </button>
             <div className="deck-pool-controls">
               <button type="button" aria-label={`${card.name}を1枚外す（候補）`}
-                disabled={count===0} onClick={()=>remove(card.id)}>−</button>
+                disabled={count===0} data-sfx="silent" onClick={()=>remove(card.id)}>−</button>
               <button type="button" aria-label={`${card.name}の詳細`}
-                onClick={()=>{setHoveredCardId(null);setDetailCard(card)}}>詳細</button>
+                data-sfx="open" onClick={()=>{setHoveredCardId(null);setDetailCard(card)}}>詳細</button>
               <button type="button" aria-label={`${card.name}を1枚追加`}
-                disabled={!enabled} onClick={()=>add(card.id)}>＋</button>
+                disabled={!enabled} data-sfx="silent" onClick={()=>add(card.id)}>＋</button>
             </div>
             </div>
           })}
@@ -212,7 +215,7 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
       <section className="deck-selected" aria-label="現在のデッキ">
         <div className="deck-selected-heading">
           <h2>デッキ {deck.cards.length} / {DECK_SIZE}枚</h2>
-          <button type="button" onClick={()=>setReviewOpen(true)}>内容を確認</button>
+          <button type="button" data-sfx="open" onClick={()=>setReviewOpen(true)}>内容を確認</button>
         </div>
         <div className="deck-progress" role="progressbar"
           aria-label="デッキ枚数" aria-valuenow={deck.cards.length} aria-valuemin={0}
@@ -227,7 +230,7 @@ export function DeckBuilder({title,deck,onChange,onBack,backLabel = 'デッキ�
         <div className="deck-selected-list">
           {entries.map(({card,id,count})=><div className="deck-selected-row" key={id}>
             <span className="deck-selected-entry">{card && <ElementIcon element={card.element} size="xs" />} {card?.cost}PP {card?.name} ×{count}</span>
-            <button type="button" onClick={()=>remove(id)}
+            <button type="button" data-sfx="silent" onClick={()=>remove(id)}
               aria-label={card?.name+'を1枚外す'}>－</button>
           </div>)}
           {entries.length===0&&<p>カードを追加してください。</p>}

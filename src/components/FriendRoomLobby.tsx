@@ -1,3 +1,4 @@
+import { playGameSound } from '../audio/gameSound'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   createFriendRoom, fetchFriendRoom, getMyFriendRoomRole,
@@ -34,9 +35,11 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
   const [role, setRole] = useState<'host' | 'guest' | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => { if (error) playGameSound('warn') }, [error])
   const [pollError, setPollError] = useState(false)
   const [onlineMatch, setOnlineMatch] = useState<OnlineMatchView | null>(null)
   const [matchError, setMatchError] = useState('')
+  useEffect(() => { if (matchError) playGameSound('warn') }, [matchError])
   const [codeCopied, setCodeCopied] = useState(false)
   useEffect(() => {
     if (!codeCopied) return
@@ -194,7 +197,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
 
   return <div className="game">
     <header className="game-header"><h1>七聖召喚EX</h1><span>FRIEND MATCH</span>
-      <button type="button" onClick={onBack}>対戦メニューへ戻る</button>
+      <button type="button" data-sfx="back" onClick={onBack}>対戦メニューへ戻る</button>
     </header>
     <main className="friend-room-lobby">
       <div className="friend-lobby-heading"><span>ONLINE LOBBY</span><h2>フレンド対戦</h2>
@@ -208,7 +211,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
         <section className="friend-room-panel"><h3>ルームを作る</h3>
           <p>招待する側はこちら。8文字のルームコードを発行します。</p>
           <button type="button" className="friend-room-primary" disabled={pending}
-            onClick={() => void run(createFriendRoom)}>ルーム作成</button>
+            data-sfx="confirm" onClick={() => void run(createFriendRoom)}>ルーム作成</button>
         </section>
         <section className="friend-room-panel"><h3>ルームに参加する</h3>
           <p>フレンドから受け取ったコードを入力してください。</p>
@@ -217,7 +220,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
             placeholder="ABCDEFGH" maxLength={8} value={codeInput}
             onChange={event => setCodeInput(normalizeRoomCode(event.target.value))}/>
           <button type="button" disabled={pending || codeInput.length !== 8}
-            onClick={() => void run(() => joinFriendRoom(codeInput))}>ルームに参加</button>
+            data-sfx="confirm" onClick={() => void run(() => joinFriendRoom(codeInput))}>ルームに参加</button>
         </section>
       </div> : room.status === 'playing' ? <section className="friend-room-panel friend-room-active friend-match-session">
         <span className="friend-lobby-subtitle">ONLINE MATCH SESSION</span>
@@ -249,7 +252,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
         <span className="friend-lobby-subtitle">{role === 'host' ? 'ルーム作成者' : 'ゲスト'}</span>
         <h3>ルームコード</h3>
         <div className="friend-code-display">{room.code}</div>
-        <button type="button" onClick={() => void copyRoomCode(room.code)}>{codeCopied ? 'コピーしました ✓' : 'コードをコピー'}</button>
+        <button type="button" data-sfx="confirm" onClick={() => void copyRoomCode(room.code)}>{codeCopied ? 'コピーしました ✓' : 'コードをコピー'}</button>
         {codeCopied && <span className="friend-copy-confirmation" role="status" aria-live="polite">コピーしました</span>}
         <div className="friend-room-players">
           <span>空（ホスト） <strong>{room.hostReady ? '準備完了' : '準備待ち'}</strong></span>

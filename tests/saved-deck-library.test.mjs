@@ -82,7 +82,7 @@ test('read-only review counts copies and uses the same amulet card faces as the 
 
 test('leaving a dirty draft opens a modal and only dirty drafts guard browser navigation', () => {
   const manager = asSource('src/components/DeckManager.tsx')
-  assert.match(manager, /if \(hasUnsavedChanges\) setDiscardPending\(true\)/)
+  assert.match(manager, /if \(hasUnsavedChanges\) \{[^}]*setDiscardPending\(true\)/)
   assert.match(manager, /if \(!hasUnsavedChanges\) return[\s\S]*addEventListener\('beforeunload', warnBeforeLeaving\)/)
   assert.match(manager, /removeEventListener\('beforeunload', warnBeforeLeaving\)/)
   assert.match(manager, /node\.showModal\(\)/)

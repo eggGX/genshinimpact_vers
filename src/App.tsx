@@ -22,6 +22,8 @@ import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFo
 import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
+import { playGameSound } from './audio/gameSound'
+import { GameSoundControl } from './components/GameSoundControl'
 import { GameEntrance, type EntranceDestination } from './components/GameEntrance'
 import { CardArtwork } from './components/CardArtwork'
 import { CardPreviewArtwork } from './components/CardPreviewArtwork'
@@ -407,7 +409,11 @@ function App({ online }: { online?: {
   // Each successful play briefly reveals the public card to both seats.
   // The notice is independent of combat playback speed and does not block input.
   useEffect(() => {
-    if (playback?.playedCard) setPlayedCardNotice(playback.playedCard)
+    if (!playback?.playedCard) return
+    setPlayedCardNotice(playback.playedCard)
+    if (!showCardLibrary && !playback.playedCard.abilityKind && getCard(playback.playedCard.cardId)?.type === 'spell') {
+      playGameSound('spell')
+    }
   }, [playback?.playedCard?.key])
   useEffect(() => {
     if (!playedCardNotice) return
@@ -574,6 +580,9 @@ function App({ online }: { online?: {
     const seatId = online ? online.match.players[online.match.seat].id : 'player1'
     const playerName = shownGame.players.find(p => p.id === shownGame.currentPlayerId)?.name ?? ''
     setTurnAnnouncement({ id: turnKey, own: shownGame.currentPlayerId === seatId, playerName })
+    if (!showCardLibrary && (online || matchStarted)) {
+      playGameSound(shownGame.currentPlayerId === seatId ? 'turn' : 'opponentTurn')
+    }
   }, [shownGame.phase, shownGame.turn, shownGame.currentPlayerId,
       shownGame.winnerId, online?.match.seat, mulliganReveal])
   useEffect(() => {
@@ -608,6 +617,7 @@ function App({ online }: { online?: {
       }
     }
     if(fresh.length===0)return
+    if (!showCardLibrary && (online || matchStarted)) playGameSound('place')
     setEnteringPieces(current=>new Set([...current,...fresh]))
     const timer=window.setTimeout(()=>{
       const leaving=new Set(fresh)
@@ -620,6 +630,7 @@ function App({ online }: { online?: {
 
   const startDrawFlights = (flights: DrawFlight[], isSelf: boolean) => {
     if (!flights.length) return
+    if (!showCardLibrary) playGameSound(flights[0].addedSlot !== undefined ? 'handAdd' : 'draw')
     setDrawFlights(current => [...current, ...flights].slice(-18))
     const timer = window.setTimeout(() => {
       const ids = new Set(flights.map(flight => flight.id))
@@ -635,7 +646,10 @@ function App({ online }: { online?: {
     const cue = activeHandFrame?.handAddition
     if (!cue || !activeHandFrame || presentedHandAdditions.current.has(activeHandFrame)) return
     presentedHandAdditions.current.add(activeHandFrame)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!showCardLibrary) playGameSound('handAdd')
+      return
+    }
     const owner = activeHandFrame.state.players.find(player => player.id === cue.ownerId)
     if (!owner) return
     const isSelf = cue.ownerId === activeHandFrame.state.players[online?.match.seat ?? 0].id
@@ -896,6 +910,33 @@ function App({ online }: { online?: {
     }
   }
 
+  // Match sounds follow presented transitions, not speculative clicks or networking.
+  const damageKinds = [...damagedFollowers.values(), ...damagedLeaders.values()].map(change => change.kind)
+  const heardFrame = useRef<PresentationFrame | null>(null)
+  useEffect(() => {
+    if (!activeHandFrame || heardFrame.current === activeHandFrame) return
+    heardFrame.current = activeHandFrame
+    if (showCardLibrary) return
+    if (isAbilityCue(activeHandFrame)) {
+      playGameSound(/元素爆発/.test(activeHandFrame.label) ? 'burst' : 'ability')
+      return
+    }
+    if (attackingFollowerId || (playback?.index === 0 && /攻撃/.test(activeHandFrame.label))) {
+      playGameSound('attack')
+    }
+    const elemental = /^(リーダーの)?元素反応/.test(activeHandFrame.label)
+    if (elemental) playGameSound('reaction')
+    if (damageKinds.includes('damage')) playGameSound('damage', elemental ? .04 : 0)
+    else if (damageKinds.includes('shield')) playGameSound('shield')
+    if (damageKinds.includes('heal')) playGameSound('heal', damageKinds.includes('damage') ? .05 : 0)
+    if (deathPreviousFields.size > 0 || /アミュレット.*破壊/.test(activeHandFrame.label)) {
+      playGameSound('break', damageKinds.length ? .08 : 0)
+    }
+  }, [activeHandFrame])
+  useEffect(() => {
+    if (mulliganReveal?.replacedIndices.length && !showCardLibrary) playGameSound('shuffle')
+  }, [mulliganReveal])
+
   const animateAction = (action: (state: GameState) => GameState, label: string, playedCardId?: string, abilityKind?: AbilityKind, attackerId?: string, attackTargetId?: string) => {
     if (online || playbackLock.current) return
     const traced = beginPresentation(game)
@@ -1067,6 +1108,17 @@ function App({ online }: { online?: {
   const winner = shownGame.players.find(
     p => p.id === shownGame.winnerId
   )
+  const lastOutcomeSound = useRef<string | null>(null)
+  useEffect(() => {
+    if (!winner || (!online && !matchStarted)) {
+      lastOutcomeSound.current = null
+      return
+    }
+    if (showCardLibrary || lastOutcomeSound.current === winner.id) return
+    lastOutcomeSound.current = winner.id
+    playGameSound(winner.id === currentPlayer.id ? 'win' : 'loss', .12)
+  }, [winner?.id, currentPlayer.id, matchStarted, online?.match.seat, showCardLibrary])
+
   // Hold incoming hand slots through the turn banner and draw animation.
   // The pre-effect snapshot also covers the render before useEffect detects
   // a new draw, preventing a one-frame flash of the next card.
@@ -1843,7 +1895,7 @@ function App({ online }: { online?: {
       <header className="game-header">
         <h1>七聖召喚EX</h1><span>CPU対戦</span>
         <div className="deck-setup-header-actions">
-          <button type="button" onClick={returnToBattleMenu}>対戦メニューへ戻る</button>
+          <button type="button" data-sfx="back" onClick={returnToBattleMenu}>対戦メニューへ戻る</button>
         </div>
       </header>
       <main className="deck-setup">
@@ -1885,7 +1937,7 @@ function App({ online }: { online?: {
             </div>
           </section>)}
         </div>
-        <button type="button" className="end-turn deck-start"
+        <button type="button" className="end-turn deck-start" data-sfx="enter"
           disabled={errors.some(items => items.length > 0)} onClick={beginMatch}>
           この2つのデッキでCPU対戦開始
         </button>
@@ -1919,7 +1971,7 @@ function App({ online }: { online?: {
           <h1>七聖召喚EX</h1>
           <span>ゲーム準備</span>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" onClick={() => setShowCardLibrary(true)}>
+            <button type="button" data-sfx="open" onClick={() => setShowCardLibrary(true)}>
               カード一覧
             </button>
             <button type="button" onClick={() => { setMatchStarted(false); resetSelection() }}>
@@ -1971,7 +2023,7 @@ function App({ online }: { online?: {
 
           <button
             type="button"
-            className="end-turn mulligan-confirm"
+            className="end-turn mulligan-confirm" data-sfx="confirm"
             onClick={handleConfirmMulligan}
           >
             {mulliganSelection.length === 0
@@ -2027,6 +2079,7 @@ function App({ online }: { online?: {
         if (isBlank && (selectedHandIndex !== null || selectedAbility !== null || selectedAttackerId !== null)) {
           // Clicking an empty board area also cancels a click-selected attack.
           // Actual follower/leader targets and drag attacks are handled elsewhere.
+          playGameSound('cancel', 0, true)
           setSelectedAttackerId(null)
           setSelectedHandIndex(null)
           setSelectedAbility(null)
@@ -2130,7 +2183,7 @@ function App({ online }: { online?: {
                 </button>
               })}
             </div>
-            <button type="button" className="end-turn mulligan-confirm" disabled={online.pending}
+            <button type="button" className="end-turn mulligan-confirm" data-sfx="confirm" disabled={online.pending}
               onClick={() => {
                 onlineMulliganDraft.current = {
                   originalHand: [...currentPlayer.hand],
@@ -2180,13 +2233,14 @@ function App({ online }: { online?: {
         <span className="turn-counter"><small>ROUND</small><strong>{shownGame.turn}</strong></span>
         {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
         <div className="battle-header-actions">
+          <GameSoundControl />
           <button type="button" className="battle-fullscreen-toggle"
             onClick={toggleBattleFullscreen}
             aria-pressed={battleFullscreen}
             title={battleFullscreen ? 'フルスクリーンを解除（Escでも解除可）' : 'フルスクリーンで対戦する'}>
             {battleFullscreen ? '⤢ 通常表示' : '⛶ フルスクリーン'}
           </button>
-          <button type="button" onClick={() => setShowCardLibrary(true)}>
+          <button type="button" data-sfx="open" onClick={() => setShowCardLibrary(true)}>
             カード一覧
           </button>
           <button type="button" onClick={() => {
@@ -2202,7 +2256,7 @@ function App({ online }: { online?: {
       </header>
 
       <div className="battle-log-dock">
-        <button type="button" className="battle-log-toggle"
+        <button type="button" className="battle-log-toggle" data-sfx="open"
           aria-label="対戦ログを表示" aria-expanded={battleLogOpen}
           aria-controls="battle-log-panel"
           onClick={() => setBattleLogOpen(previous => !previous)}>
@@ -2215,7 +2269,7 @@ function App({ online }: { online?: {
           aria-modal="true" aria-label="バトルログ">
           <div className="battle-log-dialog-head">
             <h2>バトルログ</h2>
-            <button type="button" className="battle-log-close"
+            <button type="button" className="battle-log-close" data-sfx="back"
               aria-label="ログを閉じる" onClick={()=>setBattleLogOpen(false)}>×</button>
           </div>
           <nav className="battle-log-tabs" aria-label="ログの種類">
@@ -2483,7 +2537,7 @@ function App({ online }: { online?: {
           type="button"
           className="end-turn"
           disabled={!onlineCanAct || shownGame.winnerId !== null || Boolean(playback)}
-          onClick={handleEndTurn}
+          data-sfx="confirm" onClick={handleEndTurn}
         >
           <span>END TURN</span><strong>ターン終了</strong>
         </button>
@@ -2599,6 +2653,7 @@ function App({ online }: { online?: {
           return (
             <button
               type="button"
+              data-sfx="select"
               className={[
                 'hand-card', 'hand-card--framed',
                 `card-element--${card.element}`,
