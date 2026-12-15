@@ -10,6 +10,7 @@ interface Props {
   savedDecks: SavedDeck[]
   onChange: (decks: SavedDeck[]) => void
   onBack: () => void
+  mode: 'register' | 'review'
 }
 
 function freshDeck(): DeckDefinition {
@@ -52,9 +53,11 @@ function DiscardDeckDialog({ editing, onDiscard, onContinue }: {
   </dialog>
 }
 
-export function DeckManager({ savedDecks, onChange, onBack }: Props) {
+export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [draft, setDraft] = useState<DeckDefinition | null>(null)
+  const [draft, setDraft] = useState<DeckDefinition | null>(() => mode === 'register' ? freshDeck() : null)
+  const [registrationComplete, setRegistrationComplete] = useState(false)
+  const fromRegistration = mode === 'register' && !registrationComplete
   const [name, setName] = useState('')
   const [message, setMessage] = useState('')
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -62,7 +65,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [savedNotice, setSavedNotice] = useState('')
   const [discardPending, setDiscardPending] = useState(false)
-  const [baseline, setBaseline] = useState('')
+  const [baseline, setBaseline] = useState(() => mode === 'register' ? JSON.stringify(['', freshDeck()]) : '')
   const reviewing = savedDecks.find(deck => deck.id === reviewId)
 
   const hasUnsavedChanges = draft !== null && baseline !== JSON.stringify([name, draft])
@@ -97,9 +100,13 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
     setDiscardPending(false)
     setEditingId(null)
   }
+  const leaveEditor = () => {
+    if (fromRegistration) onBack()
+    else closeEditor()
+  }
   const requestCloseEditor = () => {
     if (hasUnsavedChanges) setDiscardPending(true)
-    else closeEditor()
+    else leaveEditor()
   }
 
   const saveDraft = () => {
@@ -121,6 +128,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
       : [...savedDecks, saved])
     setSavedNotice(editingId ? '変更を保存しました。' : 'デッキを登録しました。')
     setReviewId(id)
+    if (fromRegistration) setRegistrationComplete(true)
     closeEditor()
   }
 
@@ -142,17 +150,17 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
       </div>
       <DeckBuilder title={name.trim() || '作成中のデッキ'} heading={editingId ? '登録デッキを編集' : '新規デッキを登録'}
         deck={draft} onChange={next => { setDraft(next); setMessage('') }} onBack={requestCloseEditor}
-        backLabel="デッキ管理に戻る" />
+        backLabel={fromRegistration ? 'カード管理へ戻る' : 'デッキ確認へ戻る'} />
       {discardPending && <DiscardDeckDialog editing={editingId !== null}
-        onContinue={() => setDiscardPending(false)} onDiscard={closeEditor} />}
+        onContinue={() => setDiscardPending(false)} onDiscard={leaveEditor} />}
     </div>
   }
 
   return <div className="game">
     <header className="game-header">
-      <h1>原神カードゲーム</h1>
-      <span>デッキ管理</span>
-      <button type="button" onClick={onBack}>ホームへ戻る</button>
+      <h1>七聖召喚EX</h1>
+      <span>デッキ確認</span>
+      <button type="button" onClick={onBack}>カード管理へ戻る</button>
     </header>
     <main className="deck-manager">
       <div className="deck-manager-heading">

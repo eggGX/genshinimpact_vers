@@ -344,13 +344,17 @@ function App({ online }: { online?: {
   const battleScreenRef = useRef<HTMLDivElement>(null)
   const [battleFullscreen, setBattleFullscreen] = useState(false)
   useEffect(() => {
-    const sync = () => setBattleFullscreen(document.fullscreenElement === battleScreenRef.current)
+    const sync = () => {
+      const active = document.fullscreenElement
+      setBattleFullscreen(active !== null && (active === document.documentElement || document.fullscreenElement === battleScreenRef.current))
+    }
+    sync()
     document.addEventListener('fullscreenchange', sync)
     return () => document.removeEventListener('fullscreenchange', sync)
   }, [])
   const toggleBattleFullscreen = async () => {
     try {
-      if (document.fullscreenElement === battleScreenRef.current) {
+      if (document.fullscreenElement === battleScreenRef.current || document.fullscreenElement === document.documentElement) {
         await document.exitFullscreen()
       } else if (battleScreenRef.current) {
         await battleScreenRef.current.requestFullscreen()
@@ -359,10 +363,12 @@ function App({ online }: { online?: {
       // Unsupported or denied by browser: keep the ordinary responsive layout.
     }
   }
-  const [entrancePage, setEntrancePage] = useState<'title' | 'home' | EntranceDestination>('title')
+  const [entrancePage, setEntrancePage] = useState<'title' | EntranceDestination>('title')
   const showFriendLobby = entrancePage === 'friend'
-  const showDeckManager = entrancePage === 'decks'
+  const showDeckManager = entrancePage === 'decks' || entrancePage === 'register'
   const returnHome = () => setEntrancePage('home')
+  const returnToBattleMenu = () => setEntrancePage('battle-menu')
+  const returnToCardMenu = () => setEntrancePage('card-menu')
   const [savedDecks, setSavedDecks] = useState<SavedDeck[]>(loadSavedDecks)
   const [decks, setDecks] = useState<BothDecks>(loadDecks)
   const [editingPlayer, setEditingPlayer] = useState<0 | 1 | null>(null)
@@ -1784,16 +1790,16 @@ function App({ online }: { online?: {
     </div>
   }
 
-  const libraryFromHome = !online && !matchStarted && entrancePage === 'cards'
-  if (showCardLibrary || libraryFromHome) {
+  const libraryFromCardMenu = !online && !matchStarted && entrancePage === 'cards'
+  if (showCardLibrary || libraryFromCardMenu) {
     return <Suspense fallback={<div role="status">カード一覧を読み込み中…</div>}><CardLibrary
-      onBack={libraryFromHome ? returnHome : () => setShowCardLibrary(false)}
-      backLabel={libraryFromHome ? 'ホームへ戻る' : '対戦画面へ戻る'} /></Suspense>
+      onBack={libraryFromCardMenu ? returnToCardMenu : () => setShowCardLibrary(false)}
+      backLabel={libraryFromCardMenu ? 'カード管理へ戻る' : '対戦画面へ戻る'} /></Suspense>
   }
 
   if (!online && showDeckManager && !matchStarted) {
-    return <Suspense fallback={<div role="status">デッキ管理を読み込み中…</div>}><DeckManager savedDecks={savedDecks} onChange={setSavedDecks}
-      onBack={returnHome} /></Suspense>
+    return <Suspense fallback={<div role="status">デッキを読み込み中…</div>}><DeckManager key={entrancePage} mode={entrancePage === 'register' ? 'register' : 'review'}
+      savedDecks={savedDecks} onChange={setSavedDecks} onBack={returnToCardMenu} /></Suspense>
   }
 
   // Keep the online lobby mounted while the deck editor is open.
@@ -1802,7 +1808,7 @@ function App({ online }: { online?: {
     return <>
       <div style={{ display: editingPlayer !== null ? 'none' : undefined }}>
         <Suspense fallback={<div role="status">フレンド対戦を読み込み中…</div>}>
-        <FriendRoomLobby onBack={returnHome}
+        <FriendRoomLobby onBack={returnToBattleMenu}
           deck={decks[0]} onEditDeck={() => setEditingPlayer(0)} onReviewDeck={() => setReviewingPlayer(0)}
           savedDecks={savedDecks} onSelectSavedDeck={deck => updateDeck(0, deck)}
           renderOnlineBattle={(match, pending, onAction, onMulligan, onLeave) => <App online={{match,pending,onAction,onMulligan,onLeave}} />} />
@@ -1826,7 +1832,7 @@ function App({ online }: { online?: {
       onBack={() => setEditingPlayer(null)} /></Suspense>
   }
 
-  if (!online && !matchStarted && (entrancePage === 'title' || entrancePage === 'home')) {
+  if (!online && !matchStarted && (entrancePage === 'title' || entrancePage === 'home' || entrancePage === 'battle-menu' || entrancePage === 'card-menu')) {
     return <GameEntrance screen={entrancePage} onStart={returnHome}
       onTitle={() => setEntrancePage('title')} onNavigate={setEntrancePage} />
   }
@@ -1835,9 +1841,9 @@ function App({ online }: { online?: {
     const errors = decks.map(validateDeck)
     return <div className="game">
       <header className="game-header">
-        <h1>原神カードゲーム</h1><span>CPU対戦</span>
+        <h1>七聖召喚EX</h1><span>CPU対戦</span>
         <div className="deck-setup-header-actions">
-          <button type="button" onClick={returnHome}>ホームへ戻る</button>
+          <button type="button" onClick={returnToBattleMenu}>対戦メニューへ戻る</button>
         </div>
       </header>
       <main className="deck-setup">
@@ -1910,7 +1916,7 @@ function App({ online }: { online?: {
     return (
       <div className="game">
         <header className="game-header">
-          <h1>原神カードゲーム</h1>
+          <h1>七聖召喚EX</h1>
           <span>ゲーム準備</span>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" onClick={() => setShowCardLibrary(true)}>
@@ -2170,7 +2176,7 @@ function App({ online }: { online?: {
           ].filter(Boolean).join(' ')} aria-hidden="true">✦</span>)}
       </div>
       <header className="game-header game-header--battle">
-        <div className="game-brand"><span className="brand-crest">✦</span><span><strong>原神カードゲーム</strong><small>ELEMENTAL DUEL</small></span></div>
+        <div className="game-brand"><span className="brand-crest">✦</span><span><strong>七聖召喚EX</strong><small>ELEMENTAL DUEL</small></span></div>
         <span className="turn-counter"><small>ROUND</small><strong>{shownGame.turn}</strong></span>
         {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
         <div className="battle-header-actions">

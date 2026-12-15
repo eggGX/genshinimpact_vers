@@ -55,7 +55,7 @@ test('corrupt, duplicate and invalid decks are not loaded', () => {
 test('local and online setup both expose saved deck selection', () => {
   const app = asSource('src/App.tsx')
   const lobby = asSource('src/components/FriendRoomLobby.tsx')
-  assert.match(app, /デッキ管理/)
+  assert.match(asSource('src/components/GameEntrance.tsx'), /id: 'decks', title: 'デッキ確認'/)
   assert.match(app, /<SavedDeckPicker savedDecks=\{savedDecks\}/)
   assert.match(lobby, /<SavedDeckPicker savedDecks=\{savedDecks\}/)
   assert.match(app, /persistSavedDecks\(savedDecks\)/)
@@ -88,4 +88,37 @@ test('leaving a dirty draft opens a modal and only dirty drafts guard browser na
   assert.match(manager, /node\.showModal\(\)/)
   assert.match(manager, /safeButton\.current\?\.focus\(\)/)
   assert.match(manager, /onCancel=\{event => \{ event\.preventDefault\(\); finish\(onContinue\)/)
+})
+
+test('title and each menu expose only the intended destinations', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { GameEntrance } = await vite.ssrLoadModule('/src/components/GameEntrance.tsx')
+  const render = screen => renderToStaticMarkup(React.createElement(GameEntrance, { screen }))
+  const title = render('title')
+  assert.match(title, /七聖召喚<span>EX<\/span>/)
+  assert.match(title, /class="entrance-title-hit" aria-label="ゲームをはじめる"/)
+  assert.match(title, /class="entrance-fullscreen"/)
+  for (const [screen, expected] of [
+    ['home', ['対戦', 'カード管理']],
+    ['battle-menu', ['ひとりで', '友達と']],
+    ['card-menu', ['デッキ登録', 'デッキ確認', 'カード一覧']],
+  ]) {
+    const results = [...render(screen).matchAll(/<strong>([^<]+)<\/strong>/g)].map(m => m[1])
+    assert.deepEqual(results, expected)
+  }
+})
+
+test('deck registration opens an empty draft and deck review opens the list', async () => {
+  const React = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { DeckManager } = await vite.ssrLoadModule('/src/components/DeckManager.tsx')
+  const render = mode => renderToStaticMarkup(React.createElement(DeckManager, {
+    mode, savedDecks: [], onBack() {}, onChange() {},
+  }))
+  assert.match(render('register'), /新規デッキを登録/)
+  assert.match(render('register'), /0 \/ 40枚/)
+  assert.doesNotMatch(render('register'), /登録済みデッキはまだありません/)
+  assert.match(render('review'), /登録済みデッキはまだありません/)
+  assert.doesNotMatch(render('review'), /新規デッキを登録/)
 })

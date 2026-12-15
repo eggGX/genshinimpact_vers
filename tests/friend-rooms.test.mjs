@@ -12,8 +12,8 @@ test('friend rooms remain available alongside CPU practice mode', () => {
   assert.match(app, /この2つのデッキでCPU対戦開始/)
   assert.match(app, /<FriendRoomLobby onBack=/)
   const home = read('src/components/GameEntrance.tsx')
-  assert.match(home, /id: 'friend', title: 'フレンド対戦'/)
-  assert.match(home, /id: 'cpu', title: 'CPU対戦'/)
+  assert.match(home, /id: 'friend', title: '友達と'/)
+  assert.match(home, /id: 'cpu', title: 'ひとりで'/)
 })
 test('room lobby has create, join, and polling', () => {
   assert.match(lobby, /createFriendRoom/)
