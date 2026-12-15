@@ -2158,7 +2158,7 @@ function App({ online }: { online?: {
             animationDelay:`${flight.delay}ms`,
           } as CSSProperties}>
           <div className={flight.isSelf && flight.cardId ? 'battle-draw-card battle-draw-card--revealed' : 'battle-draw-card'}>
-            {!(flight.isSelf && flight.cardId) && <div className="battle-draw-card-back"><span>✦</span></div>}
+            {!(flight.isSelf && flight.cardId) && <div className="battle-draw-card-back" />}
             {flight.isSelf && flight.cardId && <div className="battle-draw-card-front">
               {getCard(flight.cardId)
                 ? <CardPreviewArtwork card={getCard(flight.cardId)!} framed priority />
@@ -2173,7 +2173,7 @@ function App({ online }: { online?: {
         {opponent.hand.map((_, index) => <span key={index}
           className={['battle-opponent-card-back',
             hiddenOpponentDraws.has(index) ? 'draw-pending' : '',
-          ].filter(Boolean).join(' ')} aria-hidden="true">✦</span>)}
+          ].filter(Boolean).join(' ')} aria-hidden="true" />)}
       </div>
       <header className="game-header game-header--battle">
         <div className="game-brand"><span className="brand-crest">✦</span><span><strong>七聖召喚EX</strong><small>ELEMENTAL DUEL</small></span></div>

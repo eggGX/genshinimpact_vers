@@ -34,7 +34,7 @@
 .entrance--title {
   min-height: 100dvh;
   overflow: hidden;
-  background: #081a30;
+  background: radial-gradient(ellipse at top, #26446d 0, transparent 65%), #09172b;
   padding: 0;
 }
 .entrance--title::before { content: none; }
@@ -50,17 +50,16 @@
 .entrance-title-art { overflow: hidden; }
 .entrance-title-art img {
   object-fit: cover;
-  object-position: 50% 51%;
-  transform-origin: 50% 40%;
+  object-position: center;
+  transform-origin: 50% 46%;
   animation: entrance-splash-drift 22s ease-in-out infinite alternate;
 }
 .entrance-title-atmosphere {
-  background: linear-gradient(180deg, #050e231c, transparent 42%, #0615269c 80%, #050c1ee6),
-    radial-gradient(ellipse at 50% 43%, #ffe8aa26, transparent 34%);
+  background: linear-gradient(180deg, transparent 72%, #050c1e6b);
 }
 @keyframes entrance-splash-drift {
-  from { transform: scale(1.01); }
-  to { transform: scale(1.055) translateY(-.7%); }
+  from { transform: scale(1); }
+  to { transform: scale(1.019); }
 }
 
 .entrance-kicker {
@@ -82,23 +81,23 @@
   align-self: end;
   z-index: 1;
   text-align: center;
-  padding: 16px 10px max(clamp(40px, 9dvh, 110px), env(safe-area-inset-bottom));
+  padding: 10px 10px max(clamp(24px, 5dvh, 56px), env(safe-area-inset-bottom));
   pointer-events: none;
 }
-.entrance--title h1 {
-  font-size: clamp(2.45rem, 7.8vw, 6.5rem);
-  font-weight: 800;
-  color: #fff3d4;
-  text-shadow: 0 3px 12px #071222, 0 1px 40px #ebc37260;
-}
-.entrance--title h1 span {
-  font-family: 'Cinzel', Georgia, serif;
-  color: #f9d99b;
-  letter-spacing: .02em;
-  margin-inline-start: .06em;
+.entrance-title-accessible-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .entrance-title-prompt {
-  margin: clamp(15px, 4dvh, 38px) auto 0;
+  margin: 0 auto;
+  padding: 10px 13px;
+  border: 1px solid #f5daad99;
+  border-radius: 5px;
+  background: #091728d9;
   width: max-content;
   display: flex;
   gap: .7em;
@@ -109,7 +108,7 @@
 }
 .entrance-title-prompt::before, .entrance-title-prompt::after {
   content: '';
-  width: clamp(18px, 7vw, 68px);
+  width: clamp(16px, 4vw, 49px);
   height: 1px;
   background: linear-gradient(90deg, transparent, #ffe1a6b8);
 }
@@ -231,13 +230,28 @@
   .entrance-option { min-height: 88px; }
   .entrance-brand { font-size: .88rem; }
 }
+/* Preserve both travelers and the baked-in title on narrow and ultrawide displays. */
+@media (max-aspect-ratio: 4/3), (min-aspect-ratio: 2/1) {
+  .entrance-title-art img { object-fit: contain; animation-name: entrance-splash-contained-drift; }
+}
+@keyframes entrance-splash-contained-drift {
+  from { transform: scale(.985); }
+  to { transform: scale(1); }
+}
 @media (max-aspect-ratio: 4/5) {
-  .entrance-title-art img { object-position: center 40%; }
+  .entrance-title-art::before {
+    content: '';
+    position: absolute;
+    inset: -24px;
+    background: url('/images/title/traveler-title-mobile.webp') center / cover no-repeat;
+    filter: blur(22px);
+    opacity: .26;
+  }
+  .entrance-title-art img { object-position: center 45%; }
+  .entrance-title-copy { padding-bottom: max(14dvh, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 460px) and (min-width: 600px) {
-  .entrance-title-copy { padding-bottom: 20px; }
-  .entrance-title-prompt { margin-top: 12px; }
-  .entrance--title h1 { font-size: clamp(2.35rem, 6vw, 4.25rem); }
+  .entrance-title-copy { padding-bottom: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .entrance-title-art img { animation: none; }

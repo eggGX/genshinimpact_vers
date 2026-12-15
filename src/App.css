@@ -1692,16 +1692,12 @@
     height:11dvh;pointer-events:none;
   }
   .game--battle-fit .battle-opponent-card-back {
-    display:grid;place-items:center;
-    width:clamp(30px,4.6vw,70px);
-    height:clamp(52px,8.9dvh,90px);
-    border:3px double #aa9169;border-radius:8px;
-    color:#c8ae74;font-size:24px;
-    background:
-      repeating-radial-gradient(circle at center,#2d6380 0 2px,#10283d 4px 8px,#091a2d 10px 13px),
-      #0f2637;
-    box-shadow:0 4px 15px #000a,inset 0 0 0 4px #091c29;
-    transform:rotate(-2deg);
+    flex: 0 0 auto;
+    aspect-ratio: 3 / 4;
+    height: clamp(43px, min(8.9dvh, 6.2vw), 90px);
+    border-radius: 6%;
+    box-shadow: 0 4px 15px #000a;
+    transform: rotate(-2deg);
   }
   .game--battle-fit .battle-opponent-card-back:nth-child(even) {transform:rotate(2deg);}
 }
@@ -2734,21 +2730,14 @@
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
 }
+.game--battle-fit .battle-opponent-card-back,
 .game--battle-fit .battle-draw-card-back {
-  display:grid;
-  place-items:center;
-  border:2px solid #466c94;
-  color:#dbd29f;
-  background:repeating-radial-gradient(circle at center,#26486b 0,#0b223e 9px,#1b3d5f 13px);
+  /* One fixed image for every hidden card; never use an individual card's face. */
+  background: #10253b url('/images/cards/card-back.webp') center / 100% 100% no-repeat;
 }
-.game--battle-fit .battle-draw-card-back span {
-  display:grid;
-  place-items:center;
-  width:40px;height:40px;
-  border:2px solid #bd9d61;
-  border-radius:50%;
-  font-size:24px;
-  background:#0b2743;
+.game--battle-fit .battle-draw-card-back {
+  inset: -2px;
+  border-radius: 6%;
 }
 .game--battle-fit .battle-draw-card-front {
   transform:rotateY(180deg);

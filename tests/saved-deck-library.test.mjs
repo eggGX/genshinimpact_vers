@@ -96,7 +96,8 @@ test('title and each menu expose only the intended destinations', async () => {
   const { GameEntrance } = await vite.ssrLoadModule('/src/components/GameEntrance.tsx')
   const render = screen => renderToStaticMarkup(React.createElement(GameEntrance, { screen }))
   const title = render('title')
-  assert.match(title, /七聖召喚<span>EX<\/span>/)
+  assert.match(title, /class="entrance-title-accessible-name">七聖召喚EX/)
+  assert.match(title, /traveler-title\.webp/)
   assert.match(title, /class="entrance-title-hit" aria-label="ゲームをはじめる"/)
   assert.match(title, /class="entrance-fullscreen"/)
   for (const [screen, expected] of [

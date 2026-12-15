@@ -63,13 +63,13 @@ function TitleScreen({ onStart }: { onStart: () => void }) {
   const assetRoot = `${import.meta.env.BASE_URL}images/title`
   return <main className="entrance entrance--title">
     <picture className="entrance-title-art" aria-hidden="true">
-      <source media="(max-aspect-ratio: 4/5)" srcSet={`${assetRoot}/splash-mobile.webp`} />
-      <img src={`${assetRoot}/splash.webp`} alt="" fetchPriority="high" draggable={false} />
+      <source media="(max-aspect-ratio: 4/5)" srcSet={`${assetRoot}/traveler-title-mobile.webp`} />
+      <img src={`${assetRoot}/traveler-title.webp`} alt="" fetchPriority="high" draggable={false} />
     </picture>
     <div className="entrance-title-atmosphere" aria-hidden="true" />
     <div className="entrance-title-copy">
-      <p className="entrance-kicker">Elemental Duel</p>
-      <h1>七聖召喚<span>EX</span></h1>
+      {/* The supplied splash illustration already includes the title. */}
+      <h1 className="entrance-title-accessible-name">七聖召喚EX</h1>
       <p className="entrance-title-prompt" aria-hidden="true">TAP TO START</p>
     </div>
     <button type="button" className="entrance-title-hit" aria-label="ゲームをはじめる" onClick={onStart} />
