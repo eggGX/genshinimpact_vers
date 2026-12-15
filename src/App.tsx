@@ -22,6 +22,7 @@ import { beginPresentation, captureFrame, compactPresentationFrames, destroyedFo
 import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
+import { GameEntrance, type EntranceDestination } from './components/GameEntrance'
 import { CardArtwork } from './components/CardArtwork'
 import { CardPreviewArtwork } from './components/CardPreviewArtwork'
 import { CardRarityFrame } from './components/CardRarityFrame'
@@ -358,8 +359,10 @@ function App({ online }: { online?: {
       // Unsupported or denied by browser: keep the ordinary responsive layout.
     }
   }
-  const [showFriendLobby, setShowFriendLobby] = useState(false)
-  const [showDeckManager, setShowDeckManager] = useState(false)
+  const [entrancePage, setEntrancePage] = useState<'title' | 'home' | EntranceDestination>('title')
+  const showFriendLobby = entrancePage === 'friend'
+  const showDeckManager = entrancePage === 'decks'
+  const returnHome = () => setEntrancePage('home')
   const [savedDecks, setSavedDecks] = useState<SavedDeck[]>(loadSavedDecks)
   const [decks, setDecks] = useState<BothDecks>(loadDecks)
   const [editingPlayer, setEditingPlayer] = useState<0 | 1 | null>(null)
@@ -1781,13 +1784,16 @@ function App({ online }: { online?: {
     </div>
   }
 
-  if (showCardLibrary) {
-    return <Suspense fallback={<div role="status">カード一覧を読み込み中…</div>}><CardLibrary onBack={() => setShowCardLibrary(false)} /></Suspense>
+  const libraryFromHome = !online && !matchStarted && entrancePage === 'cards'
+  if (showCardLibrary || libraryFromHome) {
+    return <Suspense fallback={<div role="status">カード一覧を読み込み中…</div>}><CardLibrary
+      onBack={libraryFromHome ? returnHome : () => setShowCardLibrary(false)}
+      backLabel={libraryFromHome ? 'ホームへ戻る' : '対戦画面へ戻る'} /></Suspense>
   }
 
   if (!online && showDeckManager && !matchStarted) {
     return <Suspense fallback={<div role="status">デッキ管理を読み込み中…</div>}><DeckManager savedDecks={savedDecks} onChange={setSavedDecks}
-      onBack={() => setShowDeckManager(false)} /></Suspense>
+      onBack={returnHome} /></Suspense>
   }
 
   // Keep the online lobby mounted while the deck editor is open.
@@ -1796,7 +1802,7 @@ function App({ online }: { online?: {
     return <>
       <div style={{ display: editingPlayer !== null ? 'none' : undefined }}>
         <Suspense fallback={<div role="status">フレンド対戦を読み込み中…</div>}>
-        <FriendRoomLobby onBack={() => setShowFriendLobby(false)}
+        <FriendRoomLobby onBack={returnHome}
           deck={decks[0]} onEditDeck={() => setEditingPlayer(0)} onReviewDeck={() => setReviewingPlayer(0)}
           savedDecks={savedDecks} onSelectSavedDeck={deck => updateDeck(0, deck)}
           renderOnlineBattle={(match, pending, onAction, onMulligan, onLeave) => <App online={{match,pending,onAction,onMulligan,onLeave}} />} />
@@ -1820,14 +1826,18 @@ function App({ online }: { online?: {
       onBack={() => setEditingPlayer(null)} /></Suspense>
   }
 
+  if (!online && !matchStarted && (entrancePage === 'title' || entrancePage === 'home')) {
+    return <GameEntrance screen={entrancePage} onStart={returnHome}
+      onTitle={() => setEntrancePage('title')} onNavigate={setEntrancePage} />
+  }
+
   if (!online && !matchStarted) {
     const errors = decks.map(validateDeck)
     return <div className="game">
       <header className="game-header">
-        <h1>原神カードゲーム</h1><span>対戦準備</span>
+        <h1>原神カードゲーム</h1><span>CPU対戦</span>
         <div className="deck-setup-header-actions">
-          <button type="button" onClick={() => setShowDeckManager(true)}>デッキ管理</button>
-          <button type="button" onClick={() => setShowCardLibrary(true)}>カード一覧</button>
+          <button type="button" onClick={returnHome}>ホームへ戻る</button>
         </div>
       </header>
       <main className="deck-setup">
@@ -1872,9 +1882,6 @@ function App({ online }: { online?: {
         <button type="button" className="end-turn deck-start"
           disabled={errors.some(items => items.length > 0)} onClick={beginMatch}>
           この2つのデッキでCPU対戦開始
-        </button>
-        <button type="button" className="friend-match-entry" onClick={() => setShowFriendLobby(true)}>
-          フレンド対戦（ルーム作成・参加）
         </button>
         <p className="deck-setup-note">対戦用デッキの編集内容と登録済みデッキは、このブラウザ内にそれぞれ保存されます。対戦開始後は再度デッキ選択画面に戻れます。</p>
         {reviewingPlayer !== null && <Suspense fallback={null}><DeckReviewDialog

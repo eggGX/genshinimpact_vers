@@ -87,7 +87,7 @@ function LibraryGrid({
   </>
 }
 
-export function CardLibrary({ onBack }: { onBack: () => void }) {
+export function CardLibrary({ onBack, backLabel = '対戦画面へ戻る' }: { onBack: () => void; backLabel?: string }) {
   const [element, setElement] = useState<ElementType | 'all'>('all')
   const [rarity, setRarity] = useState<Rarity | 'all'>('all')
   const [origin, setOrigin] = useState<'all' | 'token' | 'production'>('all')
@@ -109,7 +109,7 @@ export function CardLibrary({ onBack }: { onBack: () => void }) {
           <h1>カード一覧</h1>
           <p>正式カード{productionCards.length}枚とトークン{ALL_CARDS.filter(card => card.token).length}種を確認できます。</p>
         </div>
-        <button type="button" onClick={onBack}>対戦画面へ戻る</button>
+        <button type="button" onClick={onBack}>{backLabel}</button>
       </header>
 
       <section className="library-cards" aria-label="カード検索">

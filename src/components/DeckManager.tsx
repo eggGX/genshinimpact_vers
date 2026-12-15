@@ -152,7 +152,7 @@ export function DeckManager({ savedDecks, onChange, onBack }: Props) {
     <header className="game-header">
       <h1>原神カードゲーム</h1>
       <span>デッキ管理</span>
-      <button type="button" onClick={onBack}>対戦準備に戻る</button>
+      <button type="button" onClick={onBack}>ホームへ戻る</button>
     </header>
     <main className="deck-manager">
       <div className="deck-manager-heading">

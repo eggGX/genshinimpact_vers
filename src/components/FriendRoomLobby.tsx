@@ -194,7 +194,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
 
   return <div className="game">
     <header className="game-header"><h1>原神カードゲーム</h1><span>FRIEND MATCH</span>
-      <button type="button" onClick={onBack}>デッキ選択へ戻る</button>
+      <button type="button" onClick={onBack}>ホームへ戻る</button>
     </header>
     <main className="friend-room-lobby">
       <div className="friend-lobby-heading"><span>ONLINE LOBBY</span><h2>フレンド対戦</h2>

@@ -11,7 +11,9 @@ const rules = read('firestore.rules')
 test('friend rooms remain available alongside CPU practice mode', () => {
   assert.match(app, /この2つのデッキでCPU対戦開始/)
   assert.match(app, /<FriendRoomLobby onBack=/)
-  assert.match(app, /フレンド対戦（ルーム作成・参加）/)
+  const home = read('src/components/GameEntrance.tsx')
+  assert.match(home, /id: 'friend', title: 'フレンド対戦'/)
+  assert.match(home, /id: 'cpu', title: 'CPU対戦'/)
 })
 test('room lobby has create, join, and polling', () => {
   assert.match(lobby, /createFriendRoom/)
