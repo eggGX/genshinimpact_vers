@@ -37,6 +37,12 @@
 .crest-detail-turns{white-space:nowrap;color:#bfd4cf;}
 .crest-detail p{flex-basis:100%;margin:4px 0 0;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;}
 .crest-used-elements{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}
+/* In the phone layout the crest tray starts after the 94px leader column.
+   Keep the right edge anchored to the tray and borrow only part of that column. */
+@media(max-width:760px) {
+  .player-effects .crest-detail{width:min(370px,calc(100% + 80px));}
+}
+
 @media(max-width:680px){
   .crest-tray{gap:5px;padding:3px 5px;}
   .crest-button{width:31px;height:31px;flex-basis:31px;}

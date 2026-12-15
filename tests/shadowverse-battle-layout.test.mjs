@@ -94,6 +94,11 @@ test('crest details stay within the viewport, and expanded hand is fully opaque'
 })
 
 
+test('phone crest details are sized against their tray rather than the viewport', () => {
+  const crestCss = read('src/components/CrestIcons.css')
+  assert.match(crestCss, /@media\(max-width:760px\)\s*\{\s*\.player-effects \.crest-detail\s*\{width:min\(370px,calc\(100% \+ 80px\)\)/)
+})
+
 test('both follower rows shift closer to the centered duel area', () => {
   const latest = css.split('/* Pull both follower rows toward the same centerline.')[1]
   assert.ok(latest, 'center adjustment rules must exist')
