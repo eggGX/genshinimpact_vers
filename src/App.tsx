@@ -23,6 +23,7 @@ import type { AbilityKind } from './game/engine'
 import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
 import { playGameSound } from './audio/gameSound'
+import { BattleMusicControl, useBattleMusic } from './components/BattleMusicControl'
 import { GameSoundControl } from './components/GameSoundControl'
 import { GameEntrance, type EntranceDestination } from './components/GameEntrance'
 import { CardArtwork } from './components/CardArtwork'
@@ -568,6 +569,8 @@ function App({ online }: { online?: {
     : undefined
   const shownGame = playback ? playback.frames[playback.index].state
     : online && unseenOnlineFrame ? projectOnlineSnapshot(unseenOnlineFrame.state, online.match.seat) : game
+  const inMatch = Boolean(online || matchStarted)
+  useBattleMusic(inMatch && shownGame.phase === 'main' && shownGame.winnerId === null && !mulliganReveal, inMatch)
   // Announce only the turn visible in the presentation playback.
   // An authoritative endTurn action may have already finished the next turn's
   // draw, while the player is still watching the previous turn's Last Words.
@@ -2234,6 +2237,7 @@ function App({ online }: { online?: {
         {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
         <div className="battle-header-actions">
           <GameSoundControl />
+          <BattleMusicControl />
           <button type="button" className="battle-fullscreen-toggle"
             onClick={toggleBattleFullscreen}
             aria-pressed={battleFullscreen}

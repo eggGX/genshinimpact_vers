@@ -1,0 +1,7 @@
+七聖召喚EX — 音楽クレジット
+
+対戦BGM: Prairie4
+作曲: むつき醒（PeriTune）
+出典: https://peritune.com/blog/2019/03/01/prairie4/
+ライセンス: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/deed.ja
+変更: 配布元のループ版を40小節に調整し、つなぎ目を短くクロスフェードしてAACに変換。

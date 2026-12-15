@@ -258,3 +258,35 @@
   .entrance-option { transition: none; }
   .entrance-option:hover { transform: none; }
 }
+
+.entrance-credits { justify-self: start; margin: 0; }
+.entrance-credits-trigger {
+  display: inline-block;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid #e2c68e60;
+  border-radius: 5px;
+  background: #0a1725a8;
+  color: var(--entrance-gold);
+  font-size: .75rem;
+  cursor: pointer;
+}
+.entrance-credits-trigger:hover { background: #243c4b; }
+.entrance-credits-dialog {
+  box-sizing: border-box;
+  max-width: min(calc(100% - 32px), 430px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(16px, 5vw, 28px);
+  border: 1px solid #e2c68e85;
+  border-radius: 10px;
+  color: #fff2d0;
+  background: #122433;
+  box-shadow: 0 12px 38px #020814ab;
+}
+.entrance-credits-dialog::backdrop { background: #050c15b8; }
+.entrance-credits-dialog h2 { margin: 0 0 16px; }
+.entrance-credits-dialog dt { margin: 12px 0 3px; font-size: .78rem; color: #d8c8aa; }
+.entrance-credits-dialog dd { margin: 0; }
+.entrance-credits-dialog p { font-size: .82rem; }
+.entrance-credits-dialog a { color: #a9f4dc; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { GameCredits } from './GameCredits'
 import './GameEntrance.css'
 
 export type EntranceMenu = 'home' | 'battle-menu' | 'card-menu'
@@ -120,5 +121,6 @@ export function GameEntrance({ screen, onStart, onTitle, onNavigate }: Props) {
         )}
       </nav>
     </div>
+    {isHome && <GameCredits />}
   </main>
 }
