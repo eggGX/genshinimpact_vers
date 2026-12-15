@@ -12,13 +12,13 @@ export function CardPreviewArtwork({ card, framed = false, priority = false }: {
 }) {
   if (card.type !== 'amulet') return <>
     <CardArtwork cardId={card.id} name={card.name} priority={priority} />
-    {framed && <CardRarityFrame rarity={card.rarity} element={card.element} />}
+    {framed && <CardRarityFrame priority={priority} rarity={card.rarity} element={card.element} />}
   </>
 
   return <span className="amulet-preview-art">
     <span className="amulet-art-mask">
       <CardArtwork cardId={card.id} name={card.name} priority={priority} />
     </span>
-    <CardRarityFrame rarity={card.rarity} element={card.element} variant="amulet" />
+    <CardRarityFrame priority={priority} rarity={card.rarity} element={card.element} variant="amulet" />
   </span>
 }

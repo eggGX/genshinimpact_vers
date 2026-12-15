@@ -48,10 +48,14 @@ test('own online draws reveal the front directly, without relying on the GPU fli
   assert.match(css, /\.game--battle-fit \.battle-draw-card--revealed \.battle-draw-card-front \{[\s\S]*?transform:none/)
 })
 
-test('draw artwork is eagerly decoded, while regular catalogue artwork stays lazy', () => {
+test('draw artwork loads eagerly without synchronously decoding the full-size art', () => {
   const artwork = read('src/components/CardArtwork.tsx')
   assert.match(artwork, /loading=\{priority \? "eager" : "lazy"\}/)
-  assert.match(artwork, /decoding=\{priority \? "sync" : "async"\}/)
+  assert.match(artwork, /decoding="async"/)
+  assert.match(artwork, /!fullSize && failedThumbnail !== src/)
+  assert.match(artwork, /priority \? CARD_THUMB_EAGER_SIZES : CARD_THUMB_SIZES/)
+  const frame = read('src/components/CardRarityFrame.tsx')
+  assert.match(frame, /loading=\{priority \? 'eager'/)
 })
 
 

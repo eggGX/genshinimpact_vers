@@ -29,7 +29,7 @@ test('catalogue filters reset incremental grid but detail navigation remains ove
 
 test('card images decode asynchronously and offscreen catalogue entries avoid rendering work', () => {
   assert.match(art, /loading=\{priority \? ["']eager["'] : ["']lazy["']\}/)
-  assert.match(art, /decoding=\{priority \? ["']sync["'] : ["']async["']\}/)
+  assert.match(art, /decoding=["']async["']/)
   assert.match(css, /content-visibility:\s*auto/)
   assert.match(tileCss, /aspect-ratio:\s*3\s*\/\s*4/)
 })
@@ -60,7 +60,8 @@ test('small artwork and frames use responsive thumbnails with an original-image 
   const frame = read('src/components/CardRarityFrame.tsx')
   const thumbnails = read('src/data/cardThumbnail.ts')
   assert.match(thumbnails, /THUMB_WIDTHS = \[384, 768\]/)
-  assert.match(thumbnails, /auto, 192px/)
+  assert.match(thumbnails, /CARD_THUMB_EAGER_SIZES = '192px'/)
+  assert.match(thumbnails, /auto, \$\{CARD_THUMB_EAGER_SIZES\}/)
   for (const component of [art, frame]) {
     assert.match(component, /import\.meta\.env\.PROD && !fullSize/)
     assert.match(component, /srcSet=\{useThumbnail \? getCardThumbnailSrcSet/)

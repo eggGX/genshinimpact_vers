@@ -188,7 +188,11 @@ export function PixiBattleOverlay({ cue, frameDuration, summoningKeys }: { cue: 
           antialias: true,
           resizeTo: container,
           autoDensity: true,
-          resolution: Math.min(window.devicePixelRatio || 1, 2),
+          // Only decorative particles use this pixel budget. Card art and
+          // numbers remain separate DOM layers at the display's full resolution.
+          resolution: Math.min(window.devicePixelRatio || 1, 1.5,
+            Math.max(0.75, Math.sqrt(1_400_000 / Math.max(1, container.clientWidth * container.clientHeight)))),
+          autoStart: false,
           preference: 'webgl',
         })
         ready = true

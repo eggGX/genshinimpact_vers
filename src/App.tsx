@@ -571,6 +571,11 @@ function App({ online }: { online?: {
   const shownGame = playback ? playback.frames[playback.index].state
     : online && unseenOnlineFrame ? projectOnlineSnapshot(unseenOnlineFrame.state, online.match.seat) : game
   const inMatch = Boolean(online || matchStarted)
+  // Load the effects module while players look at their opening hand, not
+  // during the first reveal or first turn banner. Its canvas is still lazy.
+  useEffect(() => {
+    if (inMatch && game.phase === 'mulligan') void import('./pixi/PixiBattleOverlay').catch(() => {})
+  }, [inMatch, game.phase])
   useBattleMusic(inMatch && shownGame.phase === 'main' && shownGame.winnerId === null && !mulliganReveal, inMatch)
   // Announce only the turn visible in the presentation playback.
   // An authoritative endTurn action may have already finished the next turn's

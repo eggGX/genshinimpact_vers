@@ -26,9 +26,17 @@ test('Pixi summon burst is launched only once at each mounted follower position'
 
 test('summon particles clean themselves up; CSS-only entrance is unchanged', () => {
   assert.match(summon, /app\.ticker\.remove\(tick\)/)
-  assert.match(summon, /graphics\.destroy\(\)/)
+  assert.match(summon, /group\.destroy\(\{ children: true \}\)/)
   assert.match(css, /@keyframes field-card-arrive-self/)
   assert.match(css, /@keyframes field-card-arrive-opponent/)
   assert.match(css, /:has\(> \.pixi-battle-overlay--ready\).*field-entering\[data-pixi-summon-key\]/)
   assert.match(css, /display:none/)
+})
+
+test('summon dots retain one geometry per dot and animate only transforms and alpha', () => {
+  const tick = summon.slice(summon.indexOf('const tick ='))
+  assert.doesNotMatch(tick, /new Graphics|\.fill\(/)
+  assert.match(tick, /dot\.position\.set/)
+  assert.match(tick, /dot\.scale\.set/)
+  assert.match(overlay, /autoStart: false/)
 })
