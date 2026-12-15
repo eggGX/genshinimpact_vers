@@ -86,6 +86,15 @@
   --ex-command-corner: #cfecba;
 }
 #root button:is(.game-sound-control--dock,.rules-help-trigger,.battle-log-toggle) { border-radius: 50%; }
+#root:has(.game--battle) > .rules-help-trigger { display: none; }
+#root .battle-header-actions > .rules-help-trigger--inline {
+  position: static;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 18px;
+  transform: none;
+}
 
 /* Match entry is a plaque, with a diamond-keystone and an engraved inner line. */
 #root .entrance-option {

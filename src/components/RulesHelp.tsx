@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ElementType } from '../game/types'
 import { ElementIcon } from './ElementIcon'
 import './RulesHelp.css'
@@ -72,9 +73,11 @@ function Entries({ entries }: { entries: RuleEntry[] }) {
   )}</div>
 }
 
-/** Mounted once outside App so the same help is available in every screen. */
-export function RulesHelp() {
+/** Compact header control in battle, floating dock in menus. */
+export function RulesHelp({ inline = false }: { inline?: boolean } = {}) {
+  const titleId = useId()
   const [open, setOpen] = useState(false)
+  const [battleLayer, setBattleLayer] = useState<Element | null>(null)
   const [tab, setTab] = useState<'reactions' | 'keywords' | 'basics'>('reactions')
   const closeButton = useRef<HTMLButtonElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -93,17 +96,13 @@ export function RulesHelp() {
     window.setTimeout(() => trigger.current?.focus(), 0)
   }
 
-  return <>
-    <button type="button" className="rules-help-trigger" ref={trigger}
-      data-sfx="open" aria-label="元素反応・キーワードのルール説明" aria-haspopup="dialog"
-      aria-expanded={open} onClick={() => setOpen(true)}>?</button>
-    {open && <div className="rules-help-backdrop" onMouseDown={event => {
+  const content = open && <div className="rules-help-backdrop" onMouseDown={event => {
       if (event.target === event.currentTarget) close()
     }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="rules-help-title"
+      <section role="dialog" aria-modal="true" aria-labelledby={titleId}
         className="rules-help-dialog">
         <header className="rules-help-heading">
-          <div><small>GAME GUIDE</small><h2 id="rules-help-title">ルール・能力ガイド</h2></div>
+          <div><small>GAME GUIDE</small><h2 id={titleId}>ルール・能力ガイド</h2></div>
           <button type="button" ref={closeButton} onClick={close} data-sfx="back" aria-label="ヘルプを閉じる">×</button>
         </header>
         <nav className="rules-help-tabs" aria-label="ヘルプの分類">
@@ -117,6 +116,14 @@ export function RulesHelp() {
           {tab === 'basics' && <Entries entries={basics} />}
         </div>
       </section>
-    </div>}
+    </div>
+  return <>
+    <button type="button" className={inline ? 'rules-help-trigger rules-help-trigger--inline' : 'rules-help-trigger'} ref={trigger}
+      data-sfx="open" aria-label="元素反応・キーワードのルール説明" aria-haspopup="dialog"
+      aria-expanded={open} onClick={event => {
+        if (inline) setBattleLayer(event.currentTarget.closest('.game--battle'))
+        setOpen(true)
+      }}>?</button>
+    {battleLayer ? createPortal(content, battleLayer) : content}
   </>
 }

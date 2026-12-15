@@ -24,6 +24,7 @@ import { nextCpuAction, type CpuAction } from './game/cpuOpponent'
 import './App.css'
 import { playGameSound } from './audio/gameSound'
 import { useBattleMusic } from './audio/useBattleMusic'
+import { RulesHelp } from './components/RulesHelp'
 import { BattleMusicControl } from './components/BattleMusicControl'
 import { GameSoundControl } from './components/GameSoundControl'
 import { GameEntrance, type EntranceDestination } from './components/GameEntrance'
@@ -2244,6 +2245,7 @@ function App({ online }: { online?: {
         <div className="battle-header-actions">
           <GameSoundControl />
           <BattleMusicControl />
+          <RulesHelp inline />
           <button type="button" className="battle-fullscreen-toggle"
             onClick={toggleBattleFullscreen}
             aria-pressed={battleFullscreen}
