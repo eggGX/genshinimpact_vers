@@ -1986,7 +1986,7 @@ function App({ online }: { online?: {
             <button type="button" onClick={() => { setMatchStarted(false); resetSelection() }}>
               デッキ選択へ戻る
             </button>
-            <button type="button" onClick={handleReset}>
+            <button type="button" data-ui-tone="danger" onClick={handleReset}>
               ゲームリセット
             </button>
           </div>
@@ -2259,7 +2259,7 @@ function App({ online }: { online?: {
           }}>
             {online ? 'ロビーへ戻る' : 'デッキ選択へ戻る'}
           </button>
-          {!online && <button type="button" onClick={handleReset}>
+          {!online && <button type="button" data-ui-tone="danger" onClick={handleReset}>
             ゲームリセット
           </button>}
         </div>

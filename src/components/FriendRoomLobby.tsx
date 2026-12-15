@@ -219,7 +219,7 @@ export function FriendRoomLobby({ onBack, deck, onEditDeck, onReviewDeck, savedD
           <input id="friend-code" type="text" autoComplete="off" spellCheck={false}
             placeholder="ABCDEFGH" maxLength={8} value={codeInput}
             onChange={event => setCodeInput(normalizeRoomCode(event.target.value))}/>
-          <button type="button" disabled={pending || codeInput.length !== 8}
+          <button type="button" data-ui-tone="primary" disabled={pending || codeInput.length !== 8}
             data-sfx="confirm" onClick={() => void run(() => joinFriendRoom(codeInput))}>ルームに参加</button>
         </section>
       </div> : room.status === 'playing' ? <section className="friend-room-panel friend-room-active friend-match-session">

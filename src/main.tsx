@@ -1,6 +1,7 @@
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './GameUi.css'
 import App from './App.tsx'
 import { GameSoundControl, GameSoundEvents } from './components/GameSoundControl'
 import { RulesHelp } from './components/RulesHelp'

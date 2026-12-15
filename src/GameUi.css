@@ -1,0 +1,209 @@
+/* Seven Summons EX: shared chrome for commands, not for cards or targets.
+   Keep each screen's spacing and use the same treatment in lazy-loaded views. */
+#root {
+  --ex-ink: #fff1d0;
+  --ex-focus: #a9f1dc;
+  --ex-command-frame: #a68c5e;
+  --ex-command-corner: #e3c587;
+  --ex-command-top: #29434b;
+  --ex-command-bottom: #101d2d;
+  --ex-command-lit: #3d5d61;
+}
+
+/* Functional and collectible buttons deliberately use different visual languages. */
+#root button:not(:where(
+  .entrance-title-hit,.entrance-option,.field-card,.hand-card,.leader-button,
+  .crest-button,.mulligan-card,.library-entry,.deck-card-tile,.card-detail-related-card
+)) {
+  --ex-command-current: var(--ex-command-top);
+  appearance: none;
+  border: 1px solid var(--ex-command-frame);
+  border-radius: 4px 9px 4px 9px;
+  background:
+    linear-gradient(90deg,var(--ex-command-corner),transparent) top left / 15px 1px no-repeat,
+    linear-gradient(270deg,var(--ex-command-corner),transparent) bottom right / 15px 1px no-repeat,
+    radial-gradient(ellipse at 49% -55%,#e6d3a231,transparent 75%),
+    linear-gradient(165deg,var(--ex-command-current),var(--ex-command-bottom) 86%);
+  color: var(--ex-ink);
+  box-shadow: inset 0 0 0 2px #090d1859, inset 0 1px #fff2cd26, 0 2px 0 #080d16, 0 4px 8px #04081156;
+  filter: none;
+  cursor: pointer;
+  transition: translate .12s ease-out, border-color .12s ease-out;
+
+  &:not(:disabled,[aria-disabled="true"]):focus-visible {
+    outline: 2px solid var(--ex-focus);
+    outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    &:not(:disabled,[aria-disabled="true"]):hover {
+      --ex-command-current: var(--ex-command-lit);
+      border-color: var(--ex-command-corner);
+    }
+  }
+  &:not(:disabled,[aria-disabled="true"]):active {
+    translate: 0 2px;
+    box-shadow: inset 0 0 0 2px #090d1877, inset 0 3px 5px #0408118c;
+  }
+  &:is(:disabled,[aria-disabled="true"]) {
+    background: linear-gradient(#263540,#19232d);
+    color: #bcbdba;
+    border-color: #626976;
+    box-shadow: inset 0 0 0 2px #0a12174d;
+    opacity: .75;
+    cursor: not-allowed;
+  }
+}
+
+/* The role colors are repeated in every scene, from lobby to board. */
+#root :is(.end-turn,.friend-room-primary,[data-ui-tone="primary"],
+  .deck-pool-controls > button:last-child,.deck-discard-actions > button:first-child,
+  .deck-review-footer > button,.saved-deck-picker > button:nth-of-type(2)) {
+  --ex-command-top: #31645d;
+  --ex-command-bottom: #142c38;
+  --ex-command-lit: #407e70;
+  --ex-command-frame: #cfb374;
+  --ex-command-corner: #ffe5a3;
+}
+#root :is(.battle-ability-rail-button--burst,[data-ui-tone="element"]) {
+  --ex-command-top: #50446c;
+  --ex-command-bottom: #28213f;
+  --ex-command-lit: #69538a;
+  --ex-command-frame: #ba9bcd;
+  --ex-command-corner: #edd1ff;
+}
+#root :is(.deck-discard-confirm,[data-ui-tone="danger"]) {
+  --ex-command-top: #62404b;
+  --ex-command-bottom: #301e2f;
+  --ex-command-lit: #7e4e59;
+  --ex-command-frame: #bd8588;
+  --ex-command-corner: #f6bbb3;
+}
+#root button:is([aria-pressed="true"],[aria-expanded="true"],.chosen):not(.mulligan-card,.entrance-fullscreen) {
+  --ex-command-top: #2f665d;
+  --ex-command-bottom: #143837;
+  --ex-command-lit: #3d796d;
+  --ex-command-frame: #a8d2ad;
+  --ex-command-corner: #cfecba;
+}
+#root button:is(.game-sound-control--dock,.rules-help-trigger,.battle-log-toggle) { border-radius: 50%; }
+
+/* Match entry is a plaque, with a diamond-keystone and an engraved inner line. */
+#root .entrance-option {
+  position: relative;
+  isolation: isolate;
+  border-radius: 6px 16px 6px 16px;
+  border-color: color-mix(in srgb,var(--accent) 43%,#8e7049);
+  background:
+    linear-gradient(90deg,#ffe1a6a0,transparent) top left / 40% 1px no-repeat,
+    linear-gradient(270deg,#ffe1a6a0,transparent) bottom right / 40% 1px no-repeat,
+    radial-gradient(ellipse at 12% 0%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 75%),
+    linear-gradient(145deg,#223c4c,#111e30 89%);
+  box-shadow: inset 0 0 0 3px #080f1c61, 0 4px 0 #0a1320, 0 10px 20px #0409136b;
+  filter: none;
+}
+#root .entrance-option::before {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb,var(--accent) 23%,transparent);
+  border-radius: 4px 12px 4px 12px;
+  content: '';
+  pointer-events: none;
+}
+#root .entrance--home::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600' fill='none' stroke='%23e9cf9c'%3E%3Ccircle cx='300' cy='300' r='222'/%3E%3Ccircle cx='300' cy='300' r='233' stroke-dasharray='3 6'/%3E%3Ccircle cx='300' cy='300' r='171'/%3E%3Cpath d='M300 22 L495 300 300 578 105 300Z M22 300 L300 105 578 300 300 495Z M300 56v488 M56 300h488 M137 137l326 326 M137 463l326-326'/%3E%3Cpath d='M300 14l8 8-8 8-8-8Z M300 570l8 8-8 8-8-8Z M14 300l8-8 8 8-8 8Z M570 300l8-8 8 8-8 8Z' fill='%23e9cf9c'/%3E%3C/svg%3E") center 47% / min(92vw,66vh,650px) auto no-repeat;
+  opacity: .13;
+}
+#root .entrance-option::after {
+  position: absolute;
+  inset: 5px 0 auto;
+  width: 6px;
+  height: 6px;
+  margin: auto;
+  border: 1px solid var(--accent);
+  background: #1c3343;
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
+  content: '';
+}
+#root .entrance-option-sigil {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  margin-inline: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+#root .entrance-option-sigil::before {
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb,var(--accent) 78%,#6c5b40);
+  background: linear-gradient(150deg,#0b1f30,#244859);
+  border-radius: 5px;
+  box-shadow: 0 0 0 3px #0d1a2a, 0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent), inset 0 0 0 3px #030a1766;
+  transform: rotate(45deg);
+  content: '';
+}
+#root .entrance-option-arrow {
+  color: var(--accent);
+  font-size: 1.32rem;
+}
+#root .entrance-option:hover { border-color: var(--accent); }
+#root .entrance-option:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 3px #080f1c61,inset 0 3px 6px #0408118c;
+}
+#root .entrance-option:focus-visible { outline: 2px solid var(--ex-focus); outline-offset: 3px; }
+
+/* Keep native text entry and select semantics; only restyle their frame. */
+#root :is(.library-filters,.deck-filter-controls,.deck-manager-savebar,
+  .saved-deck-picker,.friend-room-lobby,.battle-log-playback)
+  :is(select,input:not([type="checkbox"],[type="radio"])) {
+  color-scheme: dark;
+  border: 1px solid #8e7c5c;
+  border-radius: 4px 8px 4px 8px;
+  background: linear-gradient(155deg,#0c1927,#172d3b);
+  color: var(--ex-ink);
+  box-shadow: inset 0 1px 3px #050c18a6;
+}
+#root :is(.library-filters,.deck-filter-controls,.deck-manager-savebar,.friend-room-lobby) input::placeholder {
+  color: #b4bfc5;
+}
+#root :is(.library-filters,.deck-filter-controls,.deck-manager-savebar,
+  .saved-deck-picker,.friend-room-lobby,.battle-log-playback)
+  :is(select,input):focus-visible {
+  outline: 2px solid var(--ex-focus);
+  outline-offset: 2px;
+}
+
+/* Small visual links between otherwise distinct scenes. No added assets. */
+#root :is(.game-header,.library-header,.deck-builder-header,.entrance-header) {
+  border-bottom: 1px solid #c4a57379;
+  box-shadow: 0 1px #0b1323;
+}
+#root :is(.library-header,.deck-builder-header) { padding-bottom: 13px; }
+#root :is(.friend-room-panel,.deck-element-section,.deck-pool,.deck-selected,.deck-manager-card,
+  .deck-review-dialog,.rules-help-dialog,.entrance-credits-dialog,.deck-discard-dialog,.battle-log-dialog) {
+  border-color: #a88e626e;
+}
+#root .entrance-title-prompt {
+  border-radius: 4px 13px 4px 13px;
+  box-shadow: inset 0 0 0 3px #09172884,0 4px 16px #020711aa;
+}
+
+@media (max-width: 520px) {
+  #root .entrance-option-sigil { width: 44px; height: 44px; margin-inline: 2px; }
+  #root .entrance-option-sigil svg { width: 22px; height: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root button:not(:where(.field-card,.hand-card,.leader-button,.mulligan-card,.entrance-title-hit)) { transition: none; }
+  #root button:not(:where(.field-card,.hand-card,.leader-button,.mulligan-card,.entrance-title-hit)):active { translate: none; }
+  #root .entrance-option:active { transform: none; }
+}

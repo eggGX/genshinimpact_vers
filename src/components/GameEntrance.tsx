@@ -109,8 +109,10 @@ export function GameEntrance({ screen, onStart, onTitle, onNavigate }: Props) {
         {menus[screen].map(({ id, title, hint, tag }) =>
           <button type="button" key={id} className={`entrance-option entrance-option--${id}`}
             data-sfx="open" onClick={() => onNavigate(id)}>
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.4"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={iconPaths[id]} /></svg>
+            <span className="entrance-option-sigil" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.4"
+                strokeLinecap="round" strokeLinejoin="round"><path d={iconPaths[id]} /></svg>
+            </span>
             <span className="entrance-option-copy">
               <small aria-hidden="true">{tag}</small>
               <strong>{title}</strong>
