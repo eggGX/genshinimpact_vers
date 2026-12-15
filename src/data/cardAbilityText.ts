@@ -47,6 +47,6 @@ export function getAbilityCostLabel(card: Card, kind: 'skill' | 'burst'): string
     return pp === 0 ? 'コスト：なし' : `PP ${pp}`
   }
   if (!card.elementalBurst) return '—'
-  if (card.id === 'C130') return '墓場 10'
+  if (card.id === 'C130') return '夜魂値_10'
   return `EN ${card.elementalBurst.energyCost ?? 0}`
 }

@@ -16,7 +16,8 @@ const { productionTokens } = await vite.ssrLoadModule('/src/data/productionToken
 const { resolveReactionConsequence } = await vite.ssrLoadModule('/src/game/elemental.ts')
 
 test('ability cost labels distinguish special costs, PP, EN, free and absent abilities', () => {
-  assert.equal(getAbilityCostLabel(getCard('C130'), 'burst'), '墓場 10')
+  assert.equal(getAbilityCostLabel(getCard('C130'), 'burst'), '夜魂値_10')
+  assert.match(getCard('C130').description, /【元素爆発：天を焦がす命の太陽】コスト：夜魂値_10/)
   assert.equal(getAbilityCostLabel(getCard('C083'), 'skill'), '手札1枚')
   assert.equal(getAbilityCostLabel(getCard('C130'), 'skill'), 'PP 2')
   assert.equal(getAbilityCostLabel(getCard('C083'), 'burst'), 'EN 3')
