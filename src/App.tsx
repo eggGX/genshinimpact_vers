@@ -2351,7 +2351,9 @@ function App({ online }: { online?: {
                   {event.after.players.map(player => {
                     const before = event.before.players.find(old => old.id === player.id)
                     const overflow = (player.overflowDrawCount ?? 0) - (before?.overflowDrawCount ?? 0)
-                    return overflow > 0 ? <div key={player.id}>{player.name}：手札上限のため{overflow}枚を墓場へ</div> : null
+                    const summary = `${player.name}：手札上限のため${overflow}枚を墓場へ`
+                    return overflow > 0 && !event.frames.some(frame => frame.label.includes(summary))
+                      ? <div key={player.id}>{summary}</div> : null
                   })}
                 </div>}
               </div>)}
