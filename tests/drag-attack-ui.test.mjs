@@ -79,3 +79,9 @@ test('seven element hit visuals use recorded target changes and respect reduced 
   assert.match(css, /@keyframes elemental-hit-wave/)
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
 })
+
+test('leader damage animates the portrait without changing the leader positioning transform', () => {
+  assert.match(css, /\.leader\.leader-damaged > \.leader-avatar \{\s*animation: battle-leader-damage/)
+  assert.match(css, /\.leader\.leader-hit:not\(\.leader-damaged\) > \.leader-avatar \{\s*animation: battle-leader-impact/)
+  assert.doesNotMatch(css, /\.leader\.leader-(?:hit|damaged)\s*\{\s*animation:/)
+})

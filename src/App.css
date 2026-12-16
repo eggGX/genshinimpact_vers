@@ -655,8 +655,17 @@
 .game--animating .follower-wrapper.battle-damaged .field-card {
   animation:battle-damage-shake .65s ease-out both;
 }
-.game--animating .leader.leader-damaged {
-  animation:battle-damage-shake .65s ease-out both;
+/* The leader shell is centered with transform:translateX(-50%) on desktop.
+   Animate the portrait instead of overriding that positioning transform. */
+.game--animating .leader.leader-damaged > .leader-avatar {
+  animation: battle-leader-damage .34s ease-out both;
+}
+@keyframes battle-leader-damage {
+  0%, 100% { translate: 0 0; }
+  18% { translate: -3px 0; filter:brightness(1.24); }
+  40% { translate: 3px 0; }
+  64% { translate: -1px 0; }
+  100% { filter:none; }
 }
 @keyframes battle-damage-shake {
   0% {transform:translateX(0);filter:brightness(1);}
@@ -694,7 +703,6 @@
 @media(prefers-reduced-motion:reduce){
   .game--animating .follower-wrapper.battle-attacker .field-card,
   .game--animating .follower-wrapper.battle-damaged .field-card,
-  .game--animating .leader.leader-damaged,
   .battle-float-number {animation:none;}
   .battle-float-number {transform:translateX(-50%);opacity:1;}
 }
@@ -703,8 +711,8 @@
 .follower-wrapper.battle-hit .field-card {
   animation: battle-target-impact .82s ease-out both;
 }
-.leader.leader-hit {
-  animation: battle-leader-impact .82s ease-out both;
+.leader.leader-hit:not(.leader-damaged) > .leader-avatar {
+  animation: battle-leader-impact .3s ease-out both;
 }
 @keyframes battle-target-impact {
   0% { transform:translateY(-3px) scale(1.13);filter:brightness(1.9);
@@ -719,7 +727,10 @@
   100% {transform:none;filter:brightness(1);}
 }
 @media(prefers-reduced-motion:reduce){
-  .follower-wrapper.battle-hit .field-card,.leader.leader-hit{animation:none;}
+  .follower-wrapper.battle-hit .field-card,
+  .leader.leader-hit:not(.leader-damaged) > .leader-avatar,
+  .game--animating .leader.leader-damaged > .leader-avatar {animation:none;}
+  .leader.leader-damaged > .leader-avatar {outline:2px solid #f39894;outline-offset:1px;}
 }
 
 .keyword-element-aura{display:inline-flex;align-items:center;justify-content:center;min-width:19px;filter:drop-shadow(0 0 4px #fff5);}

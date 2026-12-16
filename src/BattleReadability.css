@@ -1,0 +1,114 @@
+/* A quiet board surface; active states are echoed as text, not color alone. */
+#root .game--battle-fit {--friendly:#b8f3df;--opposing:#ffd0bf;--lane-gold:#ead3a3}
+#root .game--battle-fit::before {background:linear-gradient(90deg,#101d28a1,transparent 31%,transparent 69%,#101d28a1);}
+#root .game--battle-fit :is(.battle-menu-toggle,.battle-log-quick) {display:none}
+#root .game--battle-fit .turn-counter {gap:7px;padding:4px 9px;border-color:#8baea4;white-space:nowrap;}
+#root .game--battle-fit .turn-counter small {font:700 10px/1.3 sans-serif;letter-spacing:0;color:#f1dfb9;}
+#root .game--battle-fit .turn-counter strong {font-size:21px;}
+#root .game--battle-fit .battle-turn-owner {color:var(--friendly);font-size:11px;font-weight:700;padding-left:7px;border-left:1px solid #b39b6e88;}
+#root .game--battle-fit .turn-counter[data-turn-side="opponent"] .battle-turn-owner {color:var(--opposing);}
+#root .game--battle-fit .field-divider {
+  background: url('./battle-art/compass-divider.svg') center / min(100%,960px) auto no-repeat;
+  pointer-events:none;
+}
+#root .game--battle-fit .field-divider::before,#root .game--battle-fit .field-divider::after {display:none;}
+#root .game--battle-fit .field-row:first-child .zone-label {color:var(--opposing);}
+#root .game--battle-fit .field-row:last-child .zone-label {color:var(--friendly);}
+#root .game--battle-fit .zone-label {font:700 11px/1.4 sans-serif;letter-spacing:.05em;text-shadow:0 1px #0d1924;}
+#root .game--battle-fit .zone-label small {font:700 10px/1.4 sans-serif;color:#e4ddd0;}
+#root .game--battle-fit .player-resources .energy-head {color:#f0d8a2;}
+#root .game--battle-fit .player.self .end-turn > strong {letter-spacing:.04em;}
+#root .game--battle-fit .player.self .end-turn:disabled {box-shadow:none;}
+@media (min-width:900px) and (min-height:640px){
+  #root .game--battle-fit > .field {grid-template-rows:minmax(0,1fr) 18px minmax(0,1fr);}
+  #root .game--battle-fit .field-divider {height:18px;}
+  #root .game--battle-fit .field-row {border:1px solid #b3d2ca20;border-radius:15px;background:linear-gradient(180deg,#29344066,#38464728);}
+  #root .game--battle-fit .field-row:last-child {background:linear-gradient(0deg,#0f4b4c52,#30555229);}
+  #root .game--battle-fit .zone-label {display:flex;position:absolute;top:7px;left:13px;margin:0;gap:9px;pointer-events:none;}
+  #root .game--battle-fit .player.self .end-turn {height:clamp(66px,10dvh,92px);width:clamp(106px,11vw,156px);}
+  #root .game--battle-fit .player.self .end-turn strong {font-size:clamp(15px,1.55vw,21px);}
+  #root .game--battle-fit:not(.game--hand-open) > .hand {height:auto;bottom:20px;}
+  #root .game--battle-fit:not(.game--hand-open) .hand-label {
+    display:flex;width:auto;align-self:flex-end;gap:9px;margin-bottom:6px;padding:2px 8px;
+    background:#102835;border:1px solid #c1aa7666;border-radius:5px;color:#f2dfb5;letter-spacing:.04em;
+  }
+}
+@media (max-width:760px){
+  #root .game--battle-fit .game-header--battle {
+    display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;
+    min-height:48px;padding:5px 8px;
+  }
+  #root .game--battle-fit .game-brand {gap:5px;}
+  #root .game--battle-fit .game-brand strong {font-size:11px;}
+  #root .game--battle-fit .game-brand small {display:none;}
+  #root .game--battle-fit .brand-crest {width:23px;height:23px;font-size:15px;}
+  #root .game--battle-fit .battle-menu-toggle {display:block;min-height:36px;padding-inline:8px;}
+  #root .game--battle-fit .battle-header-actions {display:none;grid-column:1/-1;justify-content:center;padding:3px 0;}
+  #root .game--battle-fit .battle-header-actions[data-open="true"] {display:flex;}
+  #root .game--battle-fit .turn-counter {gap:5px;padding:4px 5px;}
+  #root .game--battle-fit .turn-counter strong {font-size:18px;}
+  #root .game--battle-fit .battle-turn-owner {padding-left:5px;}
+  #root .game--battle-fit .player {grid-template-columns:69px minmax(0,1fr) auto;gap:3px 6px;padding:7px 7px 5px;}
+  #root .game--battle-fit .player-side-label {min-height:0;grid-column:1;grid-row:1;font-size:10px;letter-spacing:0;gap:4px;}
+  #root .game--battle-fit .player-side-label small {font-size:9px;}
+  #root .game--battle-fit .player .leader {grid-row:2;min-height:0;width:100%;box-sizing:border-box;padding:4px 2px;}
+  #root .game--battle-fit .leader-avatar {width:27px;height:27px;}
+  #root .game--battle-fit .leader-health {min-width:0;padding:3px 4px;}
+  #root .game--battle-fit .leader-health strong {font-size:19px;}
+  #root .game--battle-fit .player-resources {grid-row:1/3;align-self:center;gap:3px;padding:4px 6px;}
+  #root .game--battle-fit .resource-caption {letter-spacing:0;font:700 9px sans-serif;}
+  #root .game--battle-fit .pp-resource-head {flex-wrap:nowrap;}
+  #root .game--battle-fit .pp-values {width:auto;}
+  #root .game--battle-fit .pp-current,#root .game--battle-fit .pp-max {padding:2px 3px;}
+  #root .game--battle-fit .pp-values strong,#root .game--battle-fit .resource-head .pp-values strong {font-size:14px;}
+  #root .game--battle-fit .pp-gems {gap:3px;min-height:10px;justify-content:space-between;}
+  #root .game--battle-fit .pp-gem {width:8px;height:8px;margin:0 1px;flex:0 1 8px;}
+  #root .game--battle-fit .energy-head {margin-top:1px;}
+  #root .game--battle-fit .energy-gems {min-height:7px;}
+  #root .game--battle-fit .energy-gem {height:6px;}
+  #root .game--battle-fit .player-counts {grid-row:1/3;align-self:center;gap:2px;}
+  #root .game--battle-fit .player-counts span {padding:2px 4px;}
+  #root .game--battle-fit .player-effects {grid-column:1/-1;grid-row:3;min-height:0;max-height:none;gap:3px;}
+  #root .game--battle-fit .crest-tray {min-height:0;padding:2px 5px;max-width:100%;}
+  #root .game--battle-fit .player.self {margin-top:8px;}
+  #root .game--battle-fit .player.self .end-turn {height:40px;min-height:40px;}
+  #root .game--battle-fit > .field {margin-top:7px;min-height:0;padding:6px 7px;border-radius:12px;}
+  #root .game--battle-fit .field::before {display:none;}
+  #root .game--battle-fit .field-divider {height:13px;margin:0 -2px;}
+  #root .game--battle-fit .field-row {min-height:0;}
+  #root .game--battle-fit .card-slot {align-items:center;min-height:90px;padding:5px 3px;}
+  #root .game--battle-fit .field-row:first-child .card-slot {background:linear-gradient(180deg,#61445137,#241f2e25);}
+  #root .game--battle-fit .field-row:last-child .card-slot:not(.hand-play-drop-zone) {background:linear-gradient(0deg,#3679673c,#073b4232);}
+  #root .game--battle-fit .zone-label {margin:0 3px 3px;}
+  #root .game--battle-fit > .battle-ability-rail {margin:4px auto 0;gap:3px;padding:3px 4px;}
+  #root .game--battle-fit .battle-ability-rail-source {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #root .game--battle-fit .battle-ability-rail-button {flex:none;min-height:34px;padding-inline:4px;}
+  #root .game--battle-fit > .battle-message {min-height:0;padding:3px;margin:3px auto 0;}
+  #root .game--battle-fit > .hand {padding:4px 2px 7px;gap:3px;}
+  #root .game--battle-fit .hand-cards {min-height:0;align-items:flex-start;}
+}
+@media (max-width:760px) {
+  #root .game--battle-fit .crest-tray .crest-detail {left:0;right:auto;width:min(370px,calc(100vw - 38px));}
+  #root .game--battle-fit .player:has(.crest-detail) {z-index:18;}
+  #root .game--battle-fit .crest-empty-slot {width:25px;height:25px;flex-basis:25px;}
+  #root .game--battle-fit .crest-tray:not(:has(.crest-button)) {border-color:#b59a6744;background:#192c3a77;}
+}
+@media (max-width:760px) {
+  #root .game--battle-fit .battle-log-quick {display:block;min-height:36px;padding-inline:7px;}
+  #root .game--battle-fit > .battle-log-dock {display:none;}
+  #root .game--battle-fit .crest-tray:not(:has(.crest-button)) {display:none;}
+  #root .game--battle-fit .player-effects:not(:has(.crest-button, > div:not(.crest-tray))) {display:none;}
+  #root .game--battle-fit .player-side-label {line-height:1.25;}
+  #root .game--battle-fit .leader-caption {line-height:1.2;}
+  #root .game--battle-fit .field-row .card-slot {padding-block:4px;}
+  #root .game--battle-fit .hand-card.hand-card--framed:has(> .card-face-size) {max-width:82px;}
+  #root .game--battle-fit .hand-card.hand-card--expanded:has(> .card-face-size) {max-width:none;}
+}
+@media(min-width:1180px) and (min-height:760px) {
+  #root .game--battle-fit:not(.game--hand-open) > .hand:not(:has(.hand-card:nth-child(7))) .hand-card {
+    width:76px;flex-basis:76px;
+  }
+}
+#root .game--battle-fit .battle-log-details > .online-build-marker {
+  grid-column:1/-1;font-size:10px;color:#d9c69e;
+}

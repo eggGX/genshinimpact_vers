@@ -1061,6 +1061,7 @@ function App({ online }: { online?: {
   const [abilityFocusId, setAbilityFocusId] = useState<string | null>(null)
   const [expandedHandIndex, setExpandedHandIndex] = useState<number | null>(null)
   const [handOpen, setHandOpen] = useState(false)
+  const [battleMenuOpen, setBattleMenuOpen] = useState(false)
   const [battleLogOpen, setBattleLogOpen] = useState(false)
   const [localBattleLog, setLocalBattleLog] = useState<BattleHistoryEvent[]>([])
   const [battleLogTab, setBattleLogTab] = useState<'log' | 'play' | 'destroy' | 'details'>('log')
@@ -2240,9 +2241,18 @@ function App({ online }: { online?: {
       </div>
       <header className="game-header game-header--battle">
         <div className="game-brand"><span className="brand-crest">✦</span><span><strong>七聖召喚EX</strong><small>ELEMENTAL DUEL</small></span></div>
-        <span className="turn-counter"><small>ROUND</small><strong>{shownGame.turn}</strong></span>
-        {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
-        <div className="battle-header-actions">
+        <span className="turn-counter" data-turn-side={shownGame.currentPlayerId === currentPlayer.id ? 'self' : 'opponent'}>
+          <small>ターン</small><strong>{shownGame.turn}</strong>
+          <span className="battle-turn-owner">{shownGame.winnerId !== null ? '対戦終了' : shownGame.currentPlayerId === currentPlayer.id ? '自分の番' : '相手の番'}</span>
+        </span>
+        <button type="button" className="battle-log-quick" data-sfx="open"
+          aria-label="対戦ログを表示" aria-expanded={battleLogOpen} aria-controls="battle-log-panel"
+          onClick={() => setBattleLogOpen(previous => !previous)}>ログ</button>
+        <button type="button" className="battle-menu-toggle" aria-expanded={battleMenuOpen}
+          aria-controls="battle-options" onClick={() => setBattleMenuOpen(open => !open)}>
+          {battleMenuOpen ? '閉じる' : 'メニュー'}
+        </button>
+        <div id="battle-options" className="battle-header-actions" data-open={battleMenuOpen}>
           <GameSoundControl />
           <BattleMusicControl />
           <RulesHelp inline />
@@ -2272,7 +2282,7 @@ function App({ online }: { online?: {
           aria-label="対戦ログを表示" aria-expanded={battleLogOpen}
           aria-controls="battle-log-panel"
           onClick={() => setBattleLogOpen(previous => !previous)}>
-          <span aria-hidden="true">☷</span><small>LOG</small>
+          <span aria-hidden="true">☷</span><small>ログ</small>
         </button>
       </div>
       {battleLogOpen && <div className="battle-log-backdrop"
@@ -2348,6 +2358,7 @@ function App({ online }: { online?: {
                 })()}
               </div>}
             {battleLogTab==='details'&&<div className="battle-log-details">
+              {online && <small className="online-build-marker" title="オンライン対戦画面のビルド識別子">ONLINE UI 20261116-B</small>}
               {game.players.map(player=><section key={player.id}>
                 <h3>{player.id===battleHistorySelfId?'自分':'相手'} — {player.name}</h3>
                 <div><span>リーダー体力</span><strong>{player.leaderHealth} / {player.leaderMaxHealth}</strong></div>
@@ -2382,7 +2393,7 @@ function App({ online }: { online?: {
 
       <section className="player opponent">
         <div className="player-side-label">
-          <span className="side-label-dot" /> OPPONENT <strong>{opponent.name}</strong>{!online && <small> CPU</small>}
+          <span className="side-label-dot" /> 相手 <strong>{opponent.name}</strong>{!online && <small> CPU</small>}
 
         </div>
         <button
@@ -2436,7 +2447,7 @@ function App({ online }: { online?: {
 
         <div className="player-resources">
           <div className="resource-head pp-resource-head">
-            <span className="resource-caption">PLAY POINT</span>
+            <span className="resource-caption">PP</span>
             <span className="pp-values" aria-label={`現在PP ${opponent.pp}、最大PP ${opponent.maxPp}`}>
               <span className="pp-current"><small>現在</small><strong>{opponent.pp}</strong></span>
               <span className="pp-max"><small>最大</small><strong>{opponent.maxPp}</strong></span>
@@ -2448,14 +2459,14 @@ function App({ online }: { online?: {
               title={i < opponent.pp ? '使用可能PP' : i < opponent.maxPp ? '消費済みPP' : '未解放PP'}
             />)}
           </div>
-          <div className="resource-head energy-head"><span className="resource-caption">ELEMENTAL ENERGY</span><strong>{opponent.energy}<small> / 5</small></strong></div>
+          <div className="resource-head energy-head"><span className="resource-caption">元素エネルギー</span><strong>{opponent.energy}<small> / 5</small></strong></div>
           <div className="energy-gems">{Array.from({length:5},(_,i)=><span key={i} className={i<opponent.energy?'energy-gem active':'energy-gem'}/>)}</div>
         </div>
         <div className="player-counts"><span data-draw-source="opponent">山札 <strong>{opponent.deck.length}</strong></span><span>手札 <strong>{opponent.hand.length}</strong></span><span>墓場 <strong>{opponent.graveyard.length}</strong></span></div>
         <div className="player-effects">
         <CrestIcons crests={opponent.crests} ownerName={opponent.name} placement="below" />
         {(opponent.bondOfLife ?? 0) > 0 && <div>命の契約：{opponent.bondOfLife}</div>}
-        {opponent.leaderShield && (
+        {opponent.leaderShield && (opponent.leaderShield.normal + opponent.leaderShield.crystallize > 0) && (
           <div>リーダーシールド：通常 {opponent.leaderShield.normal} ／ 結晶 {opponent.leaderShield.crystallize}</div>
         )}
         {(opponent.leaderBurningTurns ?? 0) > 0 && (
@@ -2469,21 +2480,21 @@ function App({ online }: { online?: {
 
       <section className="field">
         <div className="field-row">
-          <p className="zone-label"><span>ENEMY FIELD</span><small>{opponent.field.length + (opponent.amulets?.length ?? 0)} / 5</small></p>
+          <p className="zone-label"><span>相手の場</span><small>{opponent.field.length + (opponent.amulets?.length ?? 0)} / 5</small></p>
           {renderField(opponent, true)}
         </div>
 
-        <div className="field-divider"><span className="field-divider-emblem">✦</span><span className="field-divider-text">ELEMENTAL BATTLE</span></div>
+        <div className="field-divider" aria-hidden="true" />
 
         <div className="field-row">
-          <p className="zone-label"><span>YOUR FIELD</span><small>{currentPlayer.field.length + (currentPlayer.amulets?.length ?? 0)} / 5</small></p>
+          <p className="zone-label"><span>自分の場</span><small>{currentPlayer.field.length + (currentPlayer.amulets?.length ?? 0)} / 5</small></p>
           {renderField(currentPlayer, false)}
         </div>
       </section>
 
       <section className="player self">
         <div className="player-side-label">
-          <span className="side-label-dot" /> YOU <strong>{currentPlayer.name}</strong>
+          <span className="side-label-dot" /> 自分 <strong>{currentPlayer.name}</strong>
 
         </div>
         <div data-pixi-id={currentPlayer.id} key={highlightedLeaders.has(currentPlayer.id) ? `self-hit-${playback?.index}` : 'self-leader'}
@@ -2515,7 +2526,7 @@ function App({ online }: { online?: {
 
         <div className="player-resources">
           <div className="resource-head pp-resource-head">
-            <span className="resource-caption">PLAY POINT</span>
+            <span className="resource-caption">PP</span>
             <span className="pp-values" aria-label={`現在PP ${currentPlayer.pp}、最大PP ${currentPlayer.maxPp}`}>
               <span className="pp-current"><small>現在</small><strong>{currentPlayer.pp}</strong></span>
               <span className="pp-max"><small>最大</small><strong>{currentPlayer.maxPp}</strong></span>
@@ -2527,14 +2538,14 @@ function App({ online }: { online?: {
               title={i < currentPlayer.pp ? '使用可能PP' : i < currentPlayer.maxPp ? '消費済みPP' : '未解放PP'}
             />)}
           </div>
-          <div className="resource-head energy-head"><span className="resource-caption">ELEMENTAL ENERGY</span><strong>{currentPlayer.energy}<small> / 5</small></strong></div>
+          <div className="resource-head energy-head"><span className="resource-caption">元素エネルギー</span><strong>{currentPlayer.energy}<small> / 5</small></strong></div>
           <div className="energy-gems">{Array.from({length:5},(_,i)=><span key={i} className={i<currentPlayer.energy?'energy-gem active':'energy-gem'}/>)}</div>
         </div>
         <div className="player-counts"><span data-draw-source="self">山札 <strong>{currentPlayer.deck.length}</strong></span><span>手札 <strong>{currentPlayer.hand.length}</strong></span><span>墓場 <strong>{currentPlayer.graveyard.length}</strong></span></div>
         <div className="player-effects">
         <CrestIcons crests={currentPlayer.crests} ownerName={currentPlayer.name} placement="above" />
         {(currentPlayer.bondOfLife ?? 0) > 0 && <div>命の契約：{currentPlayer.bondOfLife}</div>}
-        {currentPlayer.leaderShield && (
+        {currentPlayer.leaderShield && (currentPlayer.leaderShield.normal + currentPlayer.leaderShield.crystallize > 0) && (
           <div>リーダーシールド：通常 {currentPlayer.leaderShield.normal} ／ 結晶 {currentPlayer.leaderShield.crystallize}</div>
         )}
         {(currentPlayer.leaderBurningTurns ?? 0) > 0 && (
@@ -2551,7 +2562,7 @@ function App({ online }: { online?: {
           disabled={!onlineCanAct || shownGame.winnerId !== null || Boolean(playback)}
           data-sfx="confirm" onClick={handleEndTurn}
         >
-          <span>END TURN</span><strong>ターン終了</strong>
+          <strong>ターン終了</strong>
         </button>
       </section>
 
@@ -2636,7 +2647,7 @@ function App({ online }: { online?: {
 
 
       <footer className="hand" onClick={() => { if (!handOpen) setHandOpen(true) }}>
-        <div className="hand-label"><span>YOUR HAND</span><strong>{currentPlayer.hand.length} / 9</strong></div>
+        <div className="hand-label"><span>手札</span><strong>{currentPlayer.hand.length} / 9</strong></div>
         <div className="hand-cards"
           onMouseMove={event => {
             const button = (event.target as HTMLElement).closest<HTMLButtonElement>('.hand-card')
