@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+<defs><linearGradient id="a" x1="8" y1="9" x2="88" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#fff1bf"/><stop offset=".44" stop-color="#c5974e"/><stop offset=".72" stop-color="#f7dea0"/><stop offset="1" stop-color="#87602c"/></linearGradient><radialGradient id="b"><stop stop-color="#365f65"/><stop offset="1" stop-color="#192e45"/></radialGradient></defs>
+<path d="M48 2 54 10 48 17 42 10ZM48 79 54 86 48 94 42 86ZM2 48l8-6 7 6-7 6Zm77 0 7-6 8 6-8 6Z" fill="url(#a)"/>
+<path d="M48 10 85 48 48 86 11 48Z" fill="#1a2c41" stroke="url(#a)" stroke-width="3"/>
+<path d="M48 17 79 48 48 79 17 48Z" fill="url(#b)" stroke="#d7b46c" stroke-opacity=".65"/>
+<circle cx="48" cy="48" r="22" stroke="#d7b46c" stroke-opacity=".45"/>
+<path d="M48 62c-5-5-11-6-17-4V39c6-2 12 0 17 4 5-4 11-6 17-4v19c-6-2-12-1-17 4Zm0-19v19M36 45c3-.4 5 0 8 2m-8 4c3-.4 5 0 8 2m16-8c-3-.4-5 0-8 2m8 4c-3-.4-5 0-8 2" stroke="#f5d894" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 23v14M41 30h14m-5.5-1.5L48 26l-1.5 2.5L44 30l2.5 1.5L48 34l1.5-2.5L52 30Z" fill="#fff2cb" stroke="#ffdc8a" stroke-linecap="round"/></svg>

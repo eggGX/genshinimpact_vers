@@ -1,0 +1,114 @@
+/* Ornamentation for the saved-deck editor only. */
+#root .deck-workshop {
+  --workshop-gold: #d3af73;
+  --workshop-ink: #172c3c;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header {
+  gap: 12px 22px;
+  border-bottom: 1px solid #c7a67660;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header > div:first-child {
+  min-width: 0;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1 {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  padding: 9px 39px 9px 90px;
+  margin: 0 0 7px;
+  color: var(--workshop-ink);
+  font-family: 'Yu Mincho','Hiragino Mincho ProN','Noto Serif CJK JP',serif;
+  font-size: clamp(21px, 2.4vw, 36px);
+  font-weight: 800;
+  letter-spacing: .055em;
+  background: url('./deck-workshop/parchment-ribbon.svg') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 5px 5px #0e1f3555);
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  transform: translateY(-50%);
+  background: url('./deck-workshop/deck-crest.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder :is(.deck-element-section,.deck-pool,.deck-selected) {
+  --corner: url('./deck-workshop/engraved-corner.svg');
+  --trim: 35px;
+  background:
+    var(--corner) top 3px left 3px / var(--trim) var(--trim) no-repeat,
+    var(--corner) top 3px right 3px / var(--trim) var(--trim) no-repeat,
+    var(--corner) bottom 3px left 3px / var(--trim) var(--trim) no-repeat,
+    var(--corner) bottom 3px right 3px / var(--trim) var(--trim) no-repeat,
+    linear-gradient(145deg,#2c4c61,#1a3047 72%);
+  border-color: #bc9c60ac;
+  border-radius: 6px;
+  padding: 23px 24px;
+  box-shadow: 0 12px 26px #0a182c55, inset 0 0 0 4px #152c4466;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder :is(.deck-element-section,.deck-pool,.deck-selected) h2 {
+  color: #ffdf9e;
+}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder :is(.deck-element-section,.deck-pool,.deck-selected) {
+  background-image: url('./deck-workshop/corner-tl.svg'),url('./deck-workshop/corner-tr.svg'),
+    url('./deck-workshop/corner-bl.svg'),url('./deck-workshop/corner-br.svg'),linear-gradient(145deg,#2c4c61,#1a3047 72%);
+}
+#root .deck-workshop .deck-manager-savebar button:is([data-ui-tone="primary"],[type="submit"]):not(:disabled) {
+  border: 0;
+  border-radius: 0;
+  min-height: 46px;
+  min-width: 152px;
+  padding-inline: 27px;
+  background: url('./deck-workshop/jade-command.svg') center / 100% 100% no-repeat;
+  color: #fff0cb;
+  box-shadow: none;
+  text-shadow: 0 1px 1px #112a32;
+}
+@media (hover:hover) {
+  #root .deck-workshop .deck-manager-savebar button:is([data-ui-tone="primary"],[type="submit"]):not(:disabled):hover {filter: brightness(1.13);}
+}
+@media (max-width:650px) {
+  #root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1 {min-height: 58px;padding-inline: 64px 28px;}
+  #root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1::before {left: 11px;width: 47px;height: 47px;}
+  #root .deck-workshop .deck-manager-savebar ~ .deck-builder :is(.deck-element-section,.deck-pool,.deck-selected) {
+    --trim: 27px;
+    padding: 16px;
+  }
+}
+
+#root .deck-workshop .deck-manager-savebar button[data-ui-tone="primary"]:focus-visible {outline: 2px solid #fff2be;outline-offset: 3px;}
+#root .deck-workshop .deck-manager-savebar button[data-ui-tone="primary"]:active:not(:disabled) {filter:brightness(.92);}
+@media(max-width:480px) {
+ #root .deck-workshop .deck-manager-savebar button[data-ui-tone="primary"]:not(:disabled) {min-width: 132px;padding-inline: 22px;}
+}
+
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1 {width:fit-content;max-width:100%;text-shadow:none;}
+#root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-builder-header h1 + p {margin-top:8px;}
+#root .deck-workshop .deck-manager-savebar button[data-ui-tone="primary"]:not(:disabled)::before,
+#root .deck-workshop .deck-manager-savebar button[data-ui-tone="primary"]:not(:disabled)::after {content:none;}
+
+@media (max-width: 480px) {
+  #root .deck-workshop .deck-manager-savebar {
+    display: grid;
+    grid-template-columns: max-content minmax(0,1fr) max-content;
+    gap: 4px 8px;
+  }
+  #root .deck-workshop .deck-manager-savebar input {grid-column: 2 / 4; width: 100%; box-sizing: border-box;}
+  #root .deck-workshop .deck-manager-savebar > small {grid-column: 1 / 3; grid-row: 2;}
+  #root .deck-workshop .deck-manager-savebar .deck-manager-draft-count {grid-column: 1; grid-row: 3;}
+  #root .deck-workshop .deck-manager-savebar > button {grid-column: 3; grid-row: 2 / 4;}
+  #root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-element-buttons {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 7px;
+  }
+  #root .deck-workshop .deck-manager-savebar ~ .deck-builder .deck-element-buttons > button {
+    min-width: 0;
+    padding-inline: 3px;
+  }
+}

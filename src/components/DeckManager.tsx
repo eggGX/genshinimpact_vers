@@ -140,7 +140,7 @@ export function DeckManager({ savedDecks, onChange, onBack, mode }: Props) {
 
   if (draft) {
     const errors = validateDeck(draft)
-    return <div className="game">
+    return <div className={editingId ? "game deck-workshop" : "game"}>
       <div className="deck-manager-savebar" role="region" aria-label="デッキ保存">
         <label htmlFor="saved-deck-name">デッキ名</label>
         <input id="saved-deck-name" type="text" maxLength={40} value={name}
