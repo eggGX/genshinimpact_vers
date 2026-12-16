@@ -85,3 +85,12 @@ test('leader damage animates the portrait without changing the leader positionin
   assert.match(css, /\.leader\.leader-hit:not\(\.leader-damaged\) > \.leader-avatar \{\s*animation: battle-leader-impact/)
   assert.doesNotMatch(css, /\.leader\.leader-(?:hit|damaged)\s*\{\s*animation:/)
 })
+
+test('hover previews never change the pinned ability source', () => {
+  const field = app.slice(app.indexOf('const canPinAbilitySource'), app.indexOf('const canPinAbilitySource') + 7600)
+  assert.match(field, /onMouseEnter=\{\(\) => setInspectedCard/)
+  assert.match(field, /else if \(canPinAbilitySource && !selectedAbility\) \{[\s\S]*?setAbilityFocusId\(follower\.instanceId\)/)
+  assert.match(field, /disabled=\{!canPinAbilitySource && !canAttack/)
+  assert.match(field, /aria-pressed=\{canPinAbilitySource \? isPinnedAbilitySource/)
+  assert.equal(app.match(/setAbilityFocusId\(follower\.instanceId\)/g)?.length,1)
+})

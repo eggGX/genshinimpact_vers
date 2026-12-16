@@ -501,6 +501,7 @@ function App({ online }: { online?: {
     previousBoardPieces.current=null
     animatedBoardPieces.current.clear()
     setLocalBattleLog([])
+    setAbilityFocusId(null)
     setBattleLogOpen(false)
     setBattleLogTab('log')
     setMatchStarted(true)
@@ -1200,7 +1201,7 @@ function App({ online }: { online?: {
   const selectedAttacker = currentPlayer.field.find(
     f => f.instanceId === selectedAttackerId
   )
-  const abilityFocus = currentPlayer.field.find(f => f.instanceId === abilityFocusId)
+  const abilityFocus = currentPlayer.field.find(f => f.instanceId === abilityFocusId && f.health > 0)
   const abilityFocusCard = abilityFocus ? getCard(abilityFocus.cardId) : undefined
   // Keep the card responsible for target selection visible while a fanfare,
   // spell, or activated skill is waiting for a board target.
@@ -1235,6 +1236,7 @@ function App({ online }: { online?: {
     animatedBoardPieces.current.clear()
     setGame(createInitialGameState(decks))
     setLocalBattleLog([])
+    setAbilityFocusId(null)
     setBattleLogOpen(false)
     setMulliganReveal(null)
     setPlayedCardNotice(null)
@@ -1669,6 +1671,8 @@ function App({ online }: { online?: {
 
     const isSelected =
       follower.instanceId === selectedAttackerId
+    const canPinAbilitySource = !isOpponent && follower.health > 0
+    const isPinnedAbilitySource = canPinAbilitySource && abilityFocus?.instanceId === follower.instanceId
 
     const dragAttacker = attackDrag
       ? currentPlayer.field.find(f => f.instanceId === attackDrag.attackerId)
@@ -1700,10 +1704,7 @@ function App({ online }: { online?: {
           enteringPieces.has((isOpponent?opponent.id:currentPlayer.id)+':'+follower.instanceId)
             ? (isOpponent?'field-entering field-entering--opponent':'field-entering field-entering--self') : '',
           ].filter(Boolean).join(' ')}
-        onMouseEnter={() => {
-          setInspectedCard({ kind: 'follower', instanceId: follower.instanceId })
-          if (!isOpponent) setAbilityFocusId(follower.instanceId)
-        }}
+        onMouseEnter={() => setInspectedCard({ kind: 'follower', instanceId: follower.instanceId })}
         onMouseLeave={() => setInspectedCard(null)}>
       {hitElements.has(follower.instanceId) && <span className={`elemental-hit elemental-hit--${hitElements.get(follower.instanceId)}`} aria-hidden="true">
         {Array.from({ length: 7 }, (_, i) => <i key={i} className="elemental-hit-particle" />)}
@@ -1734,7 +1735,9 @@ function App({ online }: { online?: {
           isDragTarget ? 'drag-attack-target' : '',
           attackDrag?.target === follower.instanceId ? 'drag-attack-hover' : '',
         ].filter(Boolean).join(' ')}
-        disabled={!canAttack && !isTarget && !isFriendlyTarget && !isDragTarget}
+        aria-pressed={canPinAbilitySource ? isPinnedAbilitySource : undefined}
+        data-ability-source={isPinnedAbilitySource ? 'selected' : undefined}
+        disabled={!canPinAbilitySource && !canAttack && !isTarget && !isFriendlyTarget && !isDragTarget}
         onPointerDown={!isOpponent ? event => startAttackDrag(event, follower) : undefined}
         onPointerMove={!isOpponent ? moveAttackDrag : undefined}
         onPointerUp={!isOpponent ? event => finishAttackDrag(event) : undefined}
@@ -1758,7 +1761,9 @@ function App({ online }: { online?: {
             if (online) onlineSend({type:'ability',followerId,kind,targetId:follower.instanceId})
             else animateAction(previous => activateAbility(previous, followerId, kind, follower.instanceId), '味方フォロワーへの元素能力', currentPlayer.field.find(f => f.instanceId === followerId)?.cardId, kind)
             resetSelection()
-          } else {
+          } else if (canPinAbilitySource && !selectedAbility) {
+            // Click/tap pins the ability source; moving the pointer only previews cards.
+            setAbilityFocusId(follower.instanceId)
             handleSelectAttacker(follower)
           }
         }}
@@ -2594,7 +2599,10 @@ function App({ online }: { online?: {
 
       <aside className="battle-ability-rail" aria-label="元素能力の操作">
         <div className="battle-ability-rail-title">元素能力</div>
-        <div className="battle-ability-rail-source">{abilityFocusCard?.name ?? '自分のフォロワーを選択'}</div>
+        <div className="battle-ability-rail-source" aria-live="polite" data-pinned={Boolean(abilityFocusCard)}
+          title={abilityFocusCard ? `対象：${abilityFocusCard.name}` : undefined}>
+          {abilityFocusCard ? `対象：${abilityFocusCard.name}` : '自分のカードを選択'}
+        </div>
         <button type="button" className="battle-ability-rail-button"
           disabled={!abilityFocus || !abilityFocusCard?.elementalSkill || !onlineCanAct ||
             !canUseAbility(game, abilityFocus.instanceId, 'skill')}

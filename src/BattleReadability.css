@@ -138,3 +138,9 @@
   #root .game--battle-fit .battle-draw-flight--overflow {animation:none;opacity:1;transform:translate(var(--draw-dx),var(--draw-dy));}
   #root .game--battle-fit .battle-draw-flight--overflow > .battle-draw-card {visibility:hidden;}
 }
+
+/* The ability source is distinct from hover previews and the attack glow. */
+#root .game--battle-fit .field-card[data-ability-source="selected"]:not(:focus-visible) {
+  outline:2px solid #9fe5ef;outline-offset:1px;
+}
+#root .game--battle-fit .battle-ability-rail-source[data-pinned="true"] {color:#bbf4f2;font-weight:700;}
