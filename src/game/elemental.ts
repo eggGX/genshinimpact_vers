@@ -1,3 +1,4 @@
+import { drawDeckCard } from './deckDraw'
 import type { ElementType, Follower, GameState, Player } from './types'
 import { getCard } from '../data/cardRegistry'
 import { captureFrame } from './presentation'
@@ -388,16 +389,14 @@ function resolveReactionConsequenceCore(
       for (const source of sources) {
         const players = [...next.players] as [Player, Player]
         const current = players[attackerIndex]
-        const [drawn, ...deck] = current.deck
+        const draw = drawDeckCard(current)
         players[attackerIndex] = {
-          ...current,
-          deck: drawn ? deck : current.deck,
-          hand: drawn && current.hand.length < 9 ? [...current.hand, drawn] : current.hand,
+          ...draw.player,
           field: current.field.map(f => f.instanceId === source.instanceId
             ? { ...f, swirlDrawsThisTurn: (f.swirlDrawsThisTurn ?? 0) + 1 } : f),
         }
         next = { ...next, players,
-          winnerId: drawn ? next.winnerId : next.players[1 - attackerIndex].id }
+          winnerId: draw.deckOut ? next.players[1 - attackerIndex].id : next.winnerId }
         if (next.winnerId !== null) break
       }
     }

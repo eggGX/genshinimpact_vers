@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import type { GameState, Player } from './types'
 import { getCard } from '../data/cardRegistry'
 import { healLeader } from './leaderShield'
@@ -28,14 +29,7 @@ export function resolveHydroSpell(state: GameState, ownerId: string, cardId: str
   if (result.players[index].deck.length === 0) {
     return { ...result, winnerId: result.players[1 - index].id }
   }
-  result = updatePlayer(result, ownerId, player => {
-    const [card, ...deck] = player.deck
-    return {
-      ...player,
-      deck,
-      hand: card && player.hand.length < 9 ? [...player.hand, card] : player.hand,
-    }
-  })
+  result = updatePlayer(result, ownerId, drawDeckCardIntoPlayer)
   return result
 }
 

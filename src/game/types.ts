@@ -181,6 +181,8 @@ export interface Player {
   hand: string[]
   field: Follower[]
   graveyard: string[]
+  /** Public count only; no extra hand/deck identities are exposed for the animation. */
+  overflowDrawCount?: number
   /** Followers destroyed during this match, independent of graveyard costs and discards. */
   destroyedFollowerCardIds?: string[]
 }

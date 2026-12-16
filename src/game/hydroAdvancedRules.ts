@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import { grantUniqueCrest } from './crestUtils'
 import { announceAbility, captureFrame } from './presentation'
 import type { Follower, GameState, Player } from './types'
@@ -248,10 +249,7 @@ export function resolveHydroAdvancedPlay(
     if (owner.deck.length === 0) {
       return { ...state, winnerId: state.players[1 - ownerIndex].id }
     }
-    return updatePlayer(state, ownerId, p => {
-      const [drawn, ...deck] = p.deck
-      return { ...p, deck, hand: p.hand.length >= 9 ? p.hand : [...p.hand, drawn] }
-    })
+    return updatePlayer(state, ownerId, drawDeckCardIntoPlayer)
   }
   if (cardId === 'C037') {
     return updatePlayer(state, ownerId, p => {

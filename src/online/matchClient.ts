@@ -33,6 +33,8 @@ export interface OnlinePlayerView {
   field: OnlineFollowerView[]
   amulets?: Array<{instanceId: string; cardId: string; turnsRemaining: number}>
   graveyard: string[]
+  /** Public count only; no extra hand/deck identities are exposed for the animation. */
+  overflowDrawCount?: number
   leaderAura?: ElementalAura[]
   leaderShield?: Shield
   leaderBurningTurns?: number

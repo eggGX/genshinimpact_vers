@@ -112,3 +112,29 @@
 #root .game--battle-fit .battle-log-details > .online-build-marker {
   grid-column:1/-1;font-size:10px;color:#d9c69e;
 }
+
+/* Drawn cards above the hand cap go straight to the graveyard, face down. */
+#root .game--battle-fit .battle-draw-flight--overflow {
+  width:30px;height:40px;margin:-20px 0 0 -15px;
+  animation:battle-overflow-travel .95s ease-out forwards;
+}
+#root .game--battle-fit .battle-draw-flight--overflow > .battle-draw-card {animation:none;border-radius:4px;}
+#root .game--battle-fit .battle-draw-flight--overflow .battle-draw-card-back {border-radius:4px;}
+#root .game--battle-fit .battle-overflow-label {
+  position:absolute;left:calc(100% + 7px);top:10px;white-space:nowrap;
+  border:1px solid #d4bd83;border-radius:5px;background:#172b3b;color:#fff0ca;
+  box-shadow:0 3px 9px #0008;padding:5px 8px;font:700 12px/1.2 sans-serif;
+}
+@keyframes battle-overflow-travel {
+  0% {opacity:0;transform:translate(0,0) scale(.55);}
+  28% {opacity:1;transform:translate(calc(var(--draw-dx) * .35),calc(var(--draw-dy) * .35 - 28px)) scale(1);}
+  77% {opacity:1;transform:translate(var(--draw-dx),var(--draw-dy)) scale(.85);}
+  100% {opacity:0;transform:translate(var(--draw-dx),var(--draw-dy)) scale(.57);}
+}
+@media (max-width:760px) {
+  #root .game--battle-fit .battle-overflow-label {left:auto;right:calc(100% + 7px);}
+}
+@media (prefers-reduced-motion:reduce) {
+  #root .game--battle-fit .battle-draw-flight--overflow {animation:none;opacity:1;transform:translate(var(--draw-dx),var(--draw-dy));}
+  #root .game--battle-fit .battle-draw-flight--overflow > .battle-draw-card {visibility:hidden;}
+}

@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import { addCardsToHand } from './handAddition'
 import type { ElementType, Follower, GameState, Player } from './types'
 import { resolveElementalDamage, resolveReactionConsequence, resolveLeaderElementalHit } from './elemental'
@@ -60,9 +61,7 @@ export function archonPlay(state: GameState, ownerId: string, cardId: string, ta
   if (cardId === 'C128') {
     const owner = state.players[index]
     if (owner.deck.length === 0) return { ...state, winnerId: state.players[1-index].id }
-    let result = update(state, index, p => ({ ...p,
-      deck: p.deck.slice(1), hand: p.hand.length >= 9 ? p.hand : [...p.hand, p.deck[0]],
-    }))
+    let result = update(state, index, drawDeckCardIntoPlayer)
     if (targetId) result = update(result, 1-index, p => ({ ...p,
       field: p.field.map(f => f.instanceId !== targetId ? f : ({ ...f,
         keywords: [...f.keywords.filter(k => k === 'frozen' ||
@@ -249,10 +248,7 @@ export function archonTurnEnd(state: GameState, ownerId: string, deaths: DeathRe
         result = { ...result, winnerId: result.players[1 - index].id }
         break
       }
-      result = update(result, index, p => ({
-        ...p, deck: p.deck.slice(1),
-        hand: p.hand.length >= 9 ? p.hand : [...p.hand, p.deck[0]],
-      }))
+      result = update(result, index, drawDeckCardIntoPlayer)
     }
   }
   return result

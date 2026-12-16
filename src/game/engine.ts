@@ -1,3 +1,4 @@
+import { drawDeckCard } from './deckDraw'
 
 import type {
   Card,
@@ -38,7 +39,6 @@ const deckCards = getDeckCardPool()
 
 const DECK_SIZE = 40
 const INITIAL_HAND_SIZE = 4
-const MAX_HAND_SIZE = 9
 const MAX_FIELD_SIZE = 5
 const MAX_PP = 10
 
@@ -979,32 +979,6 @@ export function attackLeader(
 }
 
 /**
- * デッキから1枚ドロー
- */
-function drawCard(player: Player): {
-  player: Player
-  deckOut: boolean
-} {
-  if (player.deck.length === 0) {
-    return { player, deckOut: true }
-  }
-
-  const [card, ...deck] = player.deck
-
-  return {
-    player: {
-      ...player,
-      deck,
-      hand:
-        player.hand.length >= MAX_HAND_SIZE
-          ? player.hand
-          : [...player.hand, card],
-    },
-    deckOut: false,
-  }
-}
-
-/**
  * ターン終了・次ターン開始
  */
 export function endTurn(state: GameState): GameState {
@@ -1279,7 +1253,7 @@ export function endTurn(state: GameState): GameState {
   result = resolveTurnEffects(result, nextId, 'turn_start')
   if (result.winnerId !== null) return result
 
-  const draw = drawCard(result.players[nextIndex])
+  const draw = drawDeckCard(result.players[nextIndex])
   const drawnPlayers = [...result.players] as [Player, Player]
   drawnPlayers[nextIndex] = draw.player
   return captureFrame({

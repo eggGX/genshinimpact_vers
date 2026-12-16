@@ -149,6 +149,7 @@ function projectPlayers(state: GameState, seat: 0 | 1) {
       ...(index === seat ? { hand: player.hand } : {}),
       field: player.field,
       graveyard: player.graveyard,
+      overflowDrawCount: player.overflowDrawCount ?? 0,
       amulets: player.amulets ?? [],
       crests: player.crests ?? [],
       leaderAura: player.leaderAura ?? [],
@@ -323,7 +324,7 @@ createServer(async (req, res) => {
   if (req.method === 'OPTIONS') { json(res, 204, null); return }
   const pathname = new URL(req.url || '/', 'http://localhost').pathname
   if (req.method === 'GET' && pathname === '/health') {
-    json(res, 200, { ok: true }); return
+    json(res, 200, { ok: true, overflowDraws: true }); return
   }
   const match = /^\/rooms\/([A-HJ-NP-Z2-9]{8})\/(state|mulligan|action)$/.exec(pathname)
   if (!match || !codePattern.test(match[1])) {

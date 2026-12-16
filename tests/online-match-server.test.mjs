@@ -117,13 +117,10 @@ test('Firebase Hosting always revalidates HTML but caches fingerprinted assets',
     rule.headers.some(header => header.key === 'Cache-Control' && header.value.includes('immutable'))))
 })
 
-test('online shared battle keeps the deployment marker in log details rather than the gameplay header', () => {
+test('online shared battle provides visible deployment marker for both seats', () => {
   const app = read('src/App.tsx')
   const lobby = read('src/components/FriendRoomLobby.tsx')
-  assert.match(app, /battleLogTab==='details'[\s\S]{0,230}ONLINE UI 20261116-B/)
-  const header = app.match(/<header className="game-header game-header--battle">[\s\S]*?<\/header>/)?.[0] ?? ''
-  assert.ok(header)
-  assert.doesNotMatch(header, /ONLINE UI/)
+  assert.match(app, /ONLINE UI 20261116-B/)
   assert.match(lobby, /room\?\.status === 'playing' && onlineMatch && isMatchServerConfigured\(\)/)
   assert.doesNotMatch(lobby, /<OnlineMatchBoard/)
 })

@@ -96,6 +96,8 @@ type DrawFlight = {
   beforeHand: string[]
   beforeDeckSize: number
   addedSlot?: number
+  overflow?: boolean
+  overflowLabelCount?: number
   id: number
   cardId?: string
   isSelf: boolean
@@ -297,6 +299,7 @@ function onlinePlaybackFrames(event: OnlinePresentationEvent, seat: 0 | 1): Pres
 function getDrawSnapshot(state: GameState) {
   return state.players.map(player => ({
     id: player.id, deckSize: player.deck.length, hand: [...player.hand], phase: state.phase,
+    overflowDrawCount: player.overflowDrawCount ?? 0,
   }))
 }
 
@@ -391,7 +394,7 @@ function App({ online }: { online?: {
   const drawFlightTimers = useRef<ReturnType<typeof setTimeout>[]>([])
   const previousDrawTurn = useRef<string | null>(null)
   const pendingTurnDrawFlights = useRef<Array<{ flights: DrawFlight[]; isSelf: boolean; turnKey: string }>>([])
-  const previousDrawState = useRef<Array<{id:string; deckSize:number; hand:string[]; phase:GameState['phase']} > | null>(null)
+  const previousDrawState = useRef<ReturnType<typeof getDrawSnapshot> | null>(null)
   const animatedDrawTransitions = useRef<Set<string>>(new Set())
   const presentedHandAdditions = useRef(new WeakSet<PresentationFrame>())
   const activeHandFrame = playback?.frames[playback.index]
@@ -646,7 +649,8 @@ function App({ online }: { online?: {
       const ids = new Set(flights.map(flight => flight.id))
       setDrawFlights(current => current.filter(flight => !ids.has(flight.id)))
       drawFlightTimers.current = drawFlightTimers.current.filter(item => item !== timer)
-    }, (flights[0].addedSlot !== undefined ? (isSelf ? 1160 : 655) : (isSelf ? 1700 : 810)) + flights[flights.length - 1].delay)
+    }, Math.max(...flights.map(flight => flight.delay + (flight.overflow ? 1080 :
+      flight.addedSlot !== undefined ? (isSelf ? 1160 : 655) : (isSelf ? 1700 : 810)))))
     drawFlightTimers.current.push(timer)
   }
 
@@ -724,6 +728,7 @@ function App({ online }: { online?: {
       if(!before) continue
       const deckDecrease=before.deckSize-player.deckSize
       if(deckDecrease<=0)continue
+      const overflow = Math.min(deckDecrease, Math.max(0, player.overflowDrawCount - before.overflowDrawCount))
       // A spell or crest can draw and consume another hand card in the same
       // resolution. A net hand-count change would miss that draw entirely.
       const remaining=new Map<string,number>()
@@ -739,16 +744,16 @@ function App({ online }: { online?: {
       // animate the replacement without exposing any unseen opponent cards.
       const likelyReplacement=player.hand.length>0 &&
         player.hand.length>=before.hand.length && gained.length===0
-      const drawn=Math.min(deckDecrease,Math.max(0,
+      const drawn=Math.min(deckDecrease-overflow,Math.max(0,
         gained.length,player.hand.length-before.hand.length,
         likelyReplacement?1:0))
-      if(drawn<=0)continue
+      if(drawn+overflow<=0)continue
       // Playback may temporarily rewind the visible board to an earlier frame,
       // then revisit the same draw. Never animate that same transition twice.
       // The destination of a draw uniquely identifies the animation in the
       // current turn. In particular, don't replay it when presentation swaps
       // between an intermediate snapshot and the final authoritative state.
-      const transitionKey=[player.id,shownGame.turn,player.deckSize,
+      const transitionKey=[player.id,shownGame.turn,player.deckSize,player.overflowDrawCount,
         player.hand.join(',')].join('|')
       if(animatedDrawTransitions.current.has(transitionKey))continue
       animatedDrawTransitions.current.add(transitionKey)
@@ -766,12 +771,14 @@ function App({ online }: { online?: {
       if(!source||!target)continue
       const from=source.getBoundingClientRect()
       const to=target.getBoundingClientRect()
+      const grave = battleScreenRef.current?.querySelector<HTMLElement>(
+        isSelf?'[data-draw-grave="self"]':'[data-draw-grave="opponent"]')?.getBoundingClientRect()
       const startX=from.left+from.width/2
       const startY=from.top+from.height/2
       const endX=to.left+to.width*(isSelf ? 0.7 : 0.72)
       const endY=to.top+to.height*.42
       const cards=gained.length>0?gained.slice(-drawn):player.hand.slice(-drawn)
-      const flights=Array.from({length:Math.min(drawn,9)},(_,index)=>({
+      const normalFlights=Array.from({length:Math.min(drawn,9)},(_,index)=>({
         id:++drawFlightSerial.current,
         beforeHand:before.hand,
         beforeDeckSize:before.deckSize,
@@ -786,6 +793,14 @@ function App({ online }: { online?: {
         midY:window.innerHeight*.47-startY,
         delay:index*(isSelf?220:115),
       }))
+      const overflowFlights: DrawFlight[] = grave?.width ? Array.from({length:Math.min(overflow,9)},(_,index)=>({
+        id:++drawFlightSerial.current, beforeHand:before.hand, beforeDeckSize:before.deckSize,
+        overflow:true, ...(index === 0 ? {overflowLabelCount:overflow}:{}),
+        isSelf,x:startX,y:startY,
+        dx:grave.left+grave.width/2-startX, dy:grave.top+grave.height/2-startY,
+        midX:0, midY:0, delay:drawn*115+index*105,
+      })) : []
+      const flights = [...normalFlights,...overflowFlights]
       if (isNewTurn && completedTurnAnnouncement.current !== newTurnKey) {
         pendingTurnDrawFlights.current.push({ flights, isSelf, turnKey: newTurnKey })
       } else {
@@ -1139,7 +1154,7 @@ function App({ online }: { online?: {
   ]
   const hiddenDrawSlots = (player: Player): Set<number> => {
     const isSelf = player.id === (online ? game.players[online.match.seat].id : 'player1')
-    const flights = heldDrawFlights.filter(flight=>flight.isSelf===isSelf && flight.addedSlot === undefined)
+    const flights = heldDrawFlights.filter(flight=>flight.isSelf===isSelf && flight.addedSlot === undefined && !flight.overflow)
     const first = flights[0]
     if (first) return unrevealedDrawPositions(
       player.hand,player.deck.length,first.beforeHand,first.beforeDeckSize,flights.length)
@@ -1147,7 +1162,7 @@ function App({ online }: { online?: {
     if (!before || shownGame.phase!=='main' || player.deck.length >= before.deckSize) return new Set()
     return unrevealedDrawPositions(
       player.hand,player.deck.length,before.hand,before.deckSize,
-      before.deckSize-player.deck.length)
+      Math.max(0,before.deckSize-player.deck.length - Math.max(0,(player.overflowDrawCount ?? 0)-before.overflowDrawCount)))
   }
   const heldHandSlots = (player: Player) => {
     const slots = hiddenDrawSlots(player)
@@ -2212,7 +2227,8 @@ function App({ online }: { online?: {
       {drawFlights.length>0&&<div className="battle-draw-layer" aria-hidden="true">
         {drawFlights.map(flight=><div key={flight.id}
           className={['battle-draw-flight', !flight.isSelf && 'battle-draw-flight--opponent',
-            flight.addedSlot !== undefined && 'battle-draw-flight--addition'].filter(Boolean).join(' ')}
+            flight.addedSlot !== undefined && 'battle-draw-flight--addition',
+            flight.overflow && 'battle-draw-flight--overflow'].filter(Boolean).join(' ')}
           style={{
             left:flight.x,top:flight.y,
             '--draw-dx':`${flight.dx}px`,
@@ -2231,6 +2247,9 @@ function App({ online }: { online?: {
             </div>}
           </div>
           {flight.isSelf && flight.addedSlot !== undefined && <span className="battle-hand-add-label">手札に追加</span>}
+          {flight.overflowLabelCount && <span className="battle-overflow-label">
+            手札上限：{flight.overflowLabelCount}枚を墓場へ
+          </span>}
         </div>)}
       </div>}
       <div className="battle-opponent-hand" aria-label={`相手の手札 ${opponent.hand.length}枚`}>
@@ -2329,6 +2348,11 @@ function App({ online }: { online?: {
                 </div>
                 {event.frames.length>0&&<div className="battle-log-event-details">
                   {event.frames.map((frame,i)=><div key={i}>{frame.label}</div>)}
+                  {event.after.players.map(player => {
+                    const before = event.before.players.find(old => old.id === player.id)
+                    const overflow = (player.overflowDrawCount ?? 0) - (before?.overflowDrawCount ?? 0)
+                    return overflow > 0 ? <div key={player.id}>{player.name}：手札上限のため{overflow}枚を墓場へ</div> : null
+                  })}
                 </div>}
               </div>)}
             </div>}
@@ -2462,7 +2486,7 @@ function App({ online }: { online?: {
           <div className="resource-head energy-head"><span className="resource-caption">元素エネルギー</span><strong>{opponent.energy}<small> / 5</small></strong></div>
           <div className="energy-gems">{Array.from({length:5},(_,i)=><span key={i} className={i<opponent.energy?'energy-gem active':'energy-gem'}/>)}</div>
         </div>
-        <div className="player-counts"><span data-draw-source="opponent">山札 <strong>{opponent.deck.length}</strong></span><span>手札 <strong>{opponent.hand.length}</strong></span><span>墓場 <strong>{opponent.graveyard.length}</strong></span></div>
+        <div className="player-counts"><span data-draw-source="opponent">山札 <strong>{opponent.deck.length}</strong></span><span>手札 <strong>{opponent.hand.length}</strong></span><span data-draw-grave="opponent">墓場 <strong>{opponent.graveyard.length}</strong></span></div>
         <div className="player-effects">
         <CrestIcons crests={opponent.crests} ownerName={opponent.name} placement="below" />
         {(opponent.bondOfLife ?? 0) > 0 && <div>命の契約：{opponent.bondOfLife}</div>}
@@ -2541,7 +2565,7 @@ function App({ online }: { online?: {
           <div className="resource-head energy-head"><span className="resource-caption">元素エネルギー</span><strong>{currentPlayer.energy}<small> / 5</small></strong></div>
           <div className="energy-gems">{Array.from({length:5},(_,i)=><span key={i} className={i<currentPlayer.energy?'energy-gem active':'energy-gem'}/>)}</div>
         </div>
-        <div className="player-counts"><span data-draw-source="self">山札 <strong>{currentPlayer.deck.length}</strong></span><span>手札 <strong>{currentPlayer.hand.length}</strong></span><span>墓場 <strong>{currentPlayer.graveyard.length}</strong></span></div>
+        <div className="player-counts"><span data-draw-source="self">山札 <strong>{currentPlayer.deck.length}</strong></span><span>手札 <strong>{currentPlayer.hand.length}</strong></span><span data-draw-grave="self">墓場 <strong>{currentPlayer.graveyard.length}</strong></span></div>
         <div className="player-effects">
         <CrestIcons crests={currentPlayer.crests} ownerName={currentPlayer.name} placement="above" />
         {(currentPlayer.bondOfLife ?? 0) > 0 && <div>命の契約：{currentPlayer.bondOfLife}</div>}

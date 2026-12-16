@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import { grantUniqueCrest } from './crestUtils'
 import { captureFrame } from './presentation'
 import type { Follower, GameState, Player } from './types'
@@ -73,10 +74,7 @@ export function cryoPlay(state: GameState, ownerId: string, id: string, sourceId
   if (state.players[index].deck.length === 0) {
     return { ...state, winnerId: state.players[1 - index].id }
   }
-  return edit(state, ownerId, p => {
-    const [card, ...deck] = p.deck
-    return { ...p, deck, hand: p.hand.length < 9 ? [...p.hand, card] : p.hand }
-  })
+  return edit(state, ownerId, drawDeckCardIntoPlayer)
 }
 
 /** Cryo silver spells. */

@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import { addCardsToHand } from './handAddition'
 import { captureFrame } from './presentation'
 import type { Follower, GameState, Player } from './types'
@@ -37,11 +38,7 @@ export function dendroSpell(state: GameState, ownerId: string, cardId: string, c
   })
   const player = result.players[ownerIndex]
   if (player.deck.length === 0) return { ...result, winnerId: result.players[1 - ownerIndex].id }
-  result = edit(result, ownerId, p => ({
-    ...p,
-    deck: p.deck.slice(1),
-    hand: p.hand.length < 9 ? [...p.hand, p.deck[0]] : p.hand,
-  }))
+  result = edit(result, ownerId, drawDeckCardIntoPlayer)
   return result
 }
 
@@ -78,10 +75,7 @@ export function dendroAmuletsTurnEnd(state: GameState, ownerId: string): GameSta
       result = { ...result, winnerId: result.players[1 - index].id }
       break
     }
-    result = edit(result, ownerId, p => ({
-      ...p, deck: p.deck.slice(1),
-      hand: p.hand.length < 9 ? [...p.hand, p.deck[0]] : p.hand,
-    }))
+    result = edit(result, ownerId, drawDeckCardIntoPlayer)
   }
   return result
 }

@@ -1,3 +1,4 @@
+import { drawDeckCardIntoPlayer } from './deckDraw'
 import { grantUniqueCrest } from './crestUtils'
 import type { Card, ElementType, Follower, GameState, Player } from './types'
 import { getCard } from '../data/cardRegistry'
@@ -127,13 +128,9 @@ export function resolveNeutralPlay(
         return { ...state, winnerId: opponent?.id ?? state.winnerId }
       }
       return editPlayer(state, ownerId, player => {
-        // Drawing from an empty deck is an immediate loss, handled by caller.
-        const [drawn, ...deck] = player.deck
+        // Empty-deck loss is handled above; PP gain is unchanged.
         return {
-          ...player,
-          deck: drawn ? deck : player.deck,
-          hand: drawn && player.hand.length < MAX_HAND
-            ? [...player.hand, drawn] : player.hand,
+          ...drawDeckCardIntoPlayer(player),
           maxPp: Math.min(10, player.maxPp + 1),
         }
       })

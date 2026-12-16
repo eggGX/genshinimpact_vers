@@ -127,6 +127,8 @@ export function describePresentationChange(
     if (before.deck.length !== after.deck.length) {
       changes.push(`${after.name} デッキ ${before.deck.length}→${after.deck.length}枚`)
     }
+    const overflowDraws = (after.overflowDrawCount ?? 0) - (before.overflowDrawCount ?? 0)
+    if (overflowDraws > 0) changes.push(`${after.name}：手札上限のため${overflowDraws}枚を墓場へ`)
     if (before.hand.length !== after.hand.length) {
       changes.push(`${after.name} 手札 ${before.hand.length}→${after.hand.length}枚`)
     }
