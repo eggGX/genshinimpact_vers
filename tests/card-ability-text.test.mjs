@@ -51,3 +51,46 @@ test('basic-only cards preserve their original description unchanged', () => {
     assert.equal(text.burst, '')
   }
 })
+
+test('all authored crest descriptions are shown under their specific granting effect', async () => {
+  const { getAllCards } = await vite.ssrLoadModule('/src/data/cardRegistry.ts')
+  const expected = {
+    C010: ['basic'], C015: ['basic'], C034: ['skill'],
+    C045: ['basic'], C053: ['burst'], C099: ['burst'],
+    C124: ['basic'], C126: ['basic'], C127: ['skill'],
+    C129: ['skill', 'burst'], C130: ['skill'],
+  }
+  const marker = /【クレスト(?:：[^】]+)?】/g
+  const checked = []
+  for (const card of getAllCards()) {
+    const original = card.description ?? ''
+    if (![...original.matchAll(marker)].length) continue
+    checked.push(card.id)
+    assert.ok(expected[card.id], `Specify where the crest for ${card.id} is granted`)
+    const sections = getCardAbilityText(card)
+    const actual = Object.entries(sections).flatMap(([kind, text]) => [...text.matchAll(marker)].map(() => kind))
+    assert.deepEqual(actual, expected[card.id], card.name)
+    for (const [, heading] of original.matchAll(/(【クレスト(?:：[^】]+)?】)/g)) {
+      assert.equal(Object.values(sections).join('\n').split(heading).length - 1, 1, card.name)
+    }
+  }
+  assert.deepEqual(checked.sort(), Object.keys(expected).sort())
+})
+
+test('Furina’s two crest bodies follow their own grants and do not leak into the other skill', () => {
+  const { basic, skill, burst } = getCardAbilityText(getCard('C129'))
+  assert.match(basic, /ラストワード/)
+  assert.doesNotMatch(basic, /クレスト/)
+  assert.match(skill, /プネウマ[^\n]*ソリティア[^\n]*\n【クレスト：サロン・ソリティア】[^\n]*1回復/)
+  assert.match(burst, /万民のカルナバル[^\n]*\n【クレスト：万民のカルナバル】[^\n]*\+1\/\+0/)
+  assert.doesNotMatch(skill, /万民のカルナバル/)
+  assert.doesNotMatch(burst, /サロン・ソリティア/)
+})
+
+test('an unmatched legacy crest remains visible in its original section', () => {
+  const { skill, burst } = getCardAbilityText({
+    description: '【元素スキル：技】スキル。\n【クレスト】未命名。\n【元素爆発：奥義】爆発。',
+  })
+  assert.equal(skill, 'スキル。\n【クレスト】未命名。')
+  assert.equal(burst, '爆発。')
+})
